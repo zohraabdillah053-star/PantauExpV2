@@ -1,6 +1,6 @@
 # PantauExp — Sistem Pemantauan Kedaluwarsa Produk
 
-> **Versi 2.** Repo ini adalah kelanjutan PantauExp. v2 menambah tiga fitur: status berbasis persentase sisa umur simpan, tombol **Habis Dipakai / Terbuang**, dan halaman **Kebiasaan Belanja**, ditambah **ekspor CSV** dan **versi cetak**. Repo v1: <https://github.com/zohraabdillah053-star/PantauExp>.
+> **Versi 2.** Repo ini adalah lanjutan tugas PantauExp versi 1, dan versi 2 ini disusun untuk **Ujian Tengah Semester (UTS)**. v2 menambah tiga fitur: status berbasis persentase sisa umur simpan, tombol **Habis Dipakai / Terbuang**, dan halaman **Kebiasaan Belanja**, ditambah **ekspor CSV** dan **versi cetak**. Repo v1: <https://github.com/zohraabdillah053-star/PantauExp>.
 
 Aplikasi web untuk mencatat dan memantau tanggal kedaluwarsa produk sehari-hari: makanan, minuman, obat-obatan, kosmetik, dan kebutuhan rumah tangga. Status setiap produk dihitung otomatis setiap hari, sehingga Anda tahu produk mana yang masih aman, hampir kedaluwarsa, atau sudah lewat.
 
@@ -14,23 +14,43 @@ Dibangun dengan **PHP Native 8+**, **MySQL**, **PDO (prepared statements)**, **T
 
 ## Tampilan Aplikasi
 
-Berikut tangkapan layar aplikasi (berkas gambar ada di folder `capture/`). Tampilannya sama dengan [demo live](https://pantauexp.infinityfreeapp.com).
+Berkas gambar ada di folder `capture/`. Gambar versi 1 memakai awalan `v1-`, gambar versi 2 memakai awalan `v2-`.
 
-**1. Dashboard** — kartu statistik, ringkasan distribusi status, dan daftar "Perlu Perhatian".
+### Versi 1
 
-![Dashboard PantauExp: statistik produk aman, segera kedaluwarsa, dan kedaluwarsa](capture/dashboard.png)
+Tampilan sebelum pembaruan: status memakai aturan jumlah hari, belum ada persentase sisa umur.
 
-**2. Daftar Produk** — pencarian, filter kategori/status, dan tabel produk dengan label status berwarna.
+**1. Dashboard** — kartu Total, Aman, Segera Kedaluwarsa, dan Kedaluwarsa.
 
-![Daftar Produk PantauExp: tabel produk dengan filter dan label status](capture/daftar-produk.png)
+![Dashboard PantauExp versi 1](capture/v1-dashboard.png)
+
+**2. Daftar Produk** — tabel tanpa tombol hasil akhir dan tanpa ekspor.
+
+![Daftar Produk PantauExp versi 1](capture/v1-daftar-produk.png)
+
+**3. Tambah Produk** — belum ada isian tanggal beli.
+
+![Formulir Tambah Produk PantauExp versi 1](capture/v1-tambah-produk.png)
+
+### Versi 2
+
+Tampilan versi 2, sama dengan [demo live](https://pantauexp.infinityfreeapp.com).
+
+**1. Dashboard** — kartu total produk aktif, aman, waspada, kritis, dan kedaluwarsa, plus daftar "Perlu Perhatian".
+
+![Dashboard PantauExp versi 2: statistik aman, waspada, kritis, kedaluwarsa](capture/v2-dashboard.png)
+
+**2. Daftar Produk** — pencarian, filter, tombol Unduh CSV dan Cetak, tombol Habis Dipakai / Terbuang, serta kolom persentase sisa umur.
+
+![Daftar Produk PantauExp versi 2](capture/v2-daftar-produk.png)
 
 **3. Tambah Produk** — formulir input dengan tanggal beli, validasi, dan penghitung catatan.
 
-![Formulir Tambah Produk PantauExp](capture/tambah-produk.png)
+![Formulir Tambah Produk PantauExp versi 2](capture/v2-tambah-produk.png)
 
 **4. Kebiasaan Belanja** — perbandingan barang habis terpakai dan terbuang bulan ini, plus tiga barang paling sering terbuang.
 
-![Halaman Kebiasaan Belanja PantauExp](capture/kebiasaan.png)
+![Halaman Kebiasaan Belanja PantauExp versi 2](capture/v2-kebiasaan.png)
 
 ---
 
@@ -94,10 +114,13 @@ PantauExp/
 │   ├── product_form.php   # Partial formulir produk (tambah/edit)
 │   └── .htaccess          # Blokir akses langsung ke folder includes
 ├── capture/
-│   ├── dashboard.png      # Screenshot dashboard (dipakai di README)
-│   ├── daftar-produk.png  # Screenshot daftar produk
-│   ├── tambah-produk.png  # Screenshot formulir tambah produk
-│   └── kebiasaan.png      # Screenshot halaman kebiasaan belanja
+│   ├── v1-dashboard.png      # Screenshot versi 1
+│   ├── v1-daftar-produk.png  # Screenshot versi 1
+│   ├── v1-tambah-produk.png  # Screenshot versi 1
+│   ├── v2-dashboard.png      # Screenshot versi 2
+│   ├── v2-daftar-produk.png  # Screenshot versi 2
+│   ├── v2-tambah-produk.png  # Screenshot versi 2
+│   └── v2-kebiasaan.png      # Screenshot halaman kebiasaan belanja
 ├── docs/
 │   ├── dokumentasi.html      # Sumber dokumentasi versi 1
 │   └── dokumentasi-v2.html   # Sumber dokumentasi versi 2 (dasar PDF)

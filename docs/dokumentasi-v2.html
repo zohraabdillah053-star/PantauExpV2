@@ -127,6 +127,11 @@
     <p class="lead">Dokumentasi <b>versi 2</b>: status berbasis persentase sisa umur, catatan hasil akhir
     barang, ringkasan kebiasaan belanja, ekspor CSV, versi cetak, dan cara deploy ke hosting.</p>
 
+    <div class="note">
+      <b>Lanjutan tugas:</b> dokumen ini menyambung tugas versi 1 (aplikasi PantauExp).
+      Versi 2 disusun sebagai tugas lanjutan untuk <b>Ujian Tengah Semester (UTS)</b>.
+    </div>
+
     <div class="identity">
       <div><span>Nama</span><b>Mulyati Zohra Abdillah</b></div>
       <div><span>NIM</span><b>531424084</b></div>
@@ -134,7 +139,7 @@
     </div>
 
     <div class="cover-meta">
-      <div><b>Versi aplikasi:</b> 2 (lanjutan dari versi 1)</div>
+      <div><b>Versi aplikasi:</b> 2 — lanjutan tugas versi 1, disusun untuk UTS</div>
       <div><b>Teknologi:</b> PHP Native 8+, MySQL, PDO prepared statements, Tailwind CSS, Lucide Icons</div>
       <div><b>Zona waktu:</b> Asia/Makassar (WITA)</div>
       <div><b>Login:</b> tidak diperlukan — aplikasi langsung dipakai</div>
@@ -150,7 +155,7 @@
   <h2>Daftar Isi</h2>
   <ul class="toc">
     <li><span class="n">1</span><span class="t">Tentang Aplikasi</span><span class="d"></span><span class="s">fitur &amp; aturan status</span></li>
-    <li><span class="n">2</span><span class="t">Tampilan Aplikasi</span><span class="d"></span><span class="s">tangkapan layar</span></li>
+    <li><span class="n">2</span><span class="t">Tampilan Aplikasi</span><span class="d"></span><span class="s">versi 1 &amp; versi 2</span></li>
     <li><span class="n">3</span><span class="t">Struktur Proyek</span><span class="d"></span><span class="s">susunan file</span></li>
     <li><span class="n">4</span><span class="t">Struktur Database</span><span class="d"></span><span class="s">tabel products</span></li>
     <li><span class="n">5</span><span class="t">Konfigurasi</span><span class="d"></span><span class="s">database &amp; zona waktu</span></li>
@@ -224,26 +229,48 @@
 <!-- ============ 2 TAMPILAN ============ -->
 <section class="section">
   <h2><span class="num">2.</span>Tampilan Aplikasi</h2>
-  <p class="muted">Tampilan di bawah sama dengan versi demo live. Berkas gambar asli ada di folder <code>capture/</code>.</p>
+  <p class="muted">Berkas gambar ada di folder <code>capture/</code>. Gambar versi 1 memakai awalan <code>v1-</code>,
+  gambar versi 2 memakai awalan <code>v2-</code>.</p>
+
+  <h3>2.1 Tampilan versi 1</h3>
+  <p class="muted">Tampilan sebelum pembaruan: status memakai aturan jumlah hari, belum ada persentase sisa umur.</p>
 
   <figure>
-    <img src="../capture/dashboard.png" alt="Dashboard PantauExp versi 2">
-    <figcaption><b>Gambar 1.</b> Dashboard — kartu total produk aktif, aman, waspada, kritis, dan kedaluwarsa, plus daftar "Perlu Perhatian".</figcaption>
+    <img src="../capture/v1-dashboard.png" alt="Dashboard PantauExp versi 1">
+    <figcaption><b>Gambar 1.</b> Dashboard versi 1 — kartu Total, Aman, Segera Kedaluwarsa, dan Kedaluwarsa.</figcaption>
   </figure>
 
   <figure>
-    <img src="../capture/daftar-produk.png" alt="Daftar Produk PantauExp versi 2">
-    <figcaption><b>Gambar 2.</b> Daftar Produk — pencarian, filter, tombol Unduh CSV dan Cetak, tombol Habis Dipakai / Terbuang, serta kolom persentase sisa umur.</figcaption>
+    <img src="../capture/v1-daftar-produk.png" alt="Daftar Produk PantauExp versi 1">
+    <figcaption><b>Gambar 2.</b> Daftar Produk versi 1 — tabel tanpa tombol hasil akhir dan tanpa ekspor.</figcaption>
   </figure>
 
   <figure>
-    <img src="../capture/tambah-produk.png" alt="Formulir Tambah Produk PantauExp versi 2">
-    <figcaption><b>Gambar 3.</b> Tambah Produk — formulir dengan tanggal beli, tanggal kedaluwarsa, validasi, dan penghitung catatan.</figcaption>
+    <img src="../capture/v1-tambah-produk.png" alt="Formulir Tambah Produk PantauExp versi 1">
+    <figcaption><b>Gambar 3.</b> Tambah Produk versi 1 — belum ada isian tanggal beli.</figcaption>
+  </figure>
+
+  <h3>2.2 Tampilan versi 2</h3>
+  <p class="muted">Tampilan versi 2, sama dengan demo live dan sama dengan gambar di <code>README.md</code>.</p>
+
+  <figure>
+    <img src="../capture/v2-dashboard.png" alt="Dashboard PantauExp versi 2">
+    <figcaption><b>Gambar 4.</b> Dashboard versi 2 — kartu total produk aktif, aman, waspada, kritis, dan kedaluwarsa, plus daftar "Perlu Perhatian".</figcaption>
   </figure>
 
   <figure>
-    <img src="../capture/kebiasaan.png" alt="Halaman Kebiasaan Belanja PantauExp versi 2">
-    <figcaption><b>Gambar 4.</b> Kebiasaan Belanja — perbandingan habis terpakai vs terbuang bulan ini, dan tiga barang paling sering terbuang.</figcaption>
+    <img src="../capture/v2-daftar-produk.png" alt="Daftar Produk PantauExp versi 2">
+    <figcaption><b>Gambar 5.</b> Daftar Produk versi 2 — pencarian, filter, tombol Unduh CSV dan Cetak, tombol Habis Dipakai / Terbuang, serta kolom persentase sisa umur.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="../capture/v2-tambah-produk.png" alt="Formulir Tambah Produk PantauExp versi 2">
+    <figcaption><b>Gambar 6.</b> Tambah Produk versi 2 — formulir dengan tanggal beli, tanggal kedaluwarsa, validasi, dan penghitung catatan.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="../capture/v2-kebiasaan.png" alt="Halaman Kebiasaan Belanja PantauExp versi 2">
+    <figcaption><b>Gambar 7.</b> Kebiasaan Belanja versi 2 — perbandingan habis terpakai vs terbuang bulan ini, dan tiga barang paling sering terbuang.</figcaption>
   </figure>
 </section>
 

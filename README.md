@@ -1,6 +1,6 @@
 # PantauExp — Sistem Pemantauan Kedaluwarsa Produk
 
-> **Versi 2.** Repo ini adalah kelanjutan PantauExp. v2 menambah tiga fitur: status berbasis persentase sisa umur simpan, tombol **Habis Dipakai / Terbuang**, dan halaman **Kebiasaan Belanja**. Repo v1: <https://github.com/zohraabdillah053-star/PantauExp>.
+> **Versi 2.** Repo ini adalah kelanjutan PantauExp. v2 menambah tiga fitur: status berbasis persentase sisa umur simpan, tombol **Habis Dipakai / Terbuang**, dan halaman **Kebiasaan Belanja**, ditambah **ekspor CSV** dan **versi cetak**. Repo v1: <https://github.com/zohraabdillah053-star/PantauExp>.
 
 Aplikasi web untuk mencatat dan memantau tanggal kedaluwarsa produk sehari-hari: makanan, minuman, obat-obatan, kosmetik, dan kebutuhan rumah tangga. Status setiap produk dihitung otomatis setiap hari, sehingga Anda tahu produk mana yang masih aman, hampir kedaluwarsa, atau sudah lewat.
 
@@ -34,6 +34,7 @@ Berikut tangkapan layar aplikasi (berkas gambar ada di folder `capture/`). Tampi
 - **Dashboard statistik** — total produk, produk aman, waspada, kritis, dan kedaluwarsa, lengkap dengan ringkasan distribusi status dan daftar "Perlu Perhatian".
 - **Tombol "Habis Dipakai" / "Terbuang"** — setiap produk aktif punya dua tombol untuk menandai hasil akhirnya. Tanggal selesai dicatat otomatis. Produk yang sudah ditandai tidak tampil di daftar utama.
 - **Ringkasan Kebiasaan Belanja** (`insights.php`) — perbandingan persen habis terpakai vs terbuang bulan ini, dan tiga barang paling sering terbuang beserta saran singkat (saran muncul bila barang terbuang minimal 2 kali).
+- **Ekspor CSV & versi cetak** — tombol "Unduh CSV" di Daftar Produk (mengikuti filter yang aktif) dan di halaman Kebiasaan, plus tombol "Cetak" yang menyembunyikan menu dan tombol saat dicetak. Berkas CSV memakai UTF-8 + BOM agar rapi dibuka di Excel.
 - **CRUD produk lengkap** — tambah, lihat detail, edit, dan hapus produk.
 - **Pemantauan otomatis** — status dihitung ulang setiap halaman dibuka (zona Asia/Makassar), tanpa perlu memperbarui data secara manual.
 - **Pencarian & filter** — cari berdasarkan nama/merek, filter kategori, filter status, dan urutkan data.
@@ -69,6 +70,7 @@ PantauExp/
 ├── product_delete.php     # Handler hapus (POST + CSRF)
 ├── product_outcome.php    # Handler tombol Habis Dipakai / Terbuang (POST + CSRF)
 ├── insights.php           # Ringkasan kebiasaan belanja
+├── export.php             # Ekspor CSV: daftar produk (dengan filter) dan kebiasaan
 ├── database.sql           # Skema database v2 + data demo
 ├── migrate_v2.sql         # Migrasi database v1 -> v2
 ├── start.bat              # Jalankan server lokal + akses LAN

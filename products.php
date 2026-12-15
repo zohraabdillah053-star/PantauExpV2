@@ -28,13 +28,22 @@ $sortOptions = [
 
 $hasFilter = $search !== '' || $category !== '' || $status !== '';
 
+$exportParams = array_filter([
+    'type'     => 'products',
+    'q'        => $search,
+    'category' => $category,
+    'status'   => $status,
+    'sort'     => $sort,
+], static fn (string $value): bool => $value !== '');
+$exportUrl = 'export.php?' . http_build_query($exportParams);
+
 require __DIR__ . '/includes/header.php';
 ?>
 
 <div class="animate-fade-up space-y-5">
 
     <!-- Filter -->
-    <form method="get" action="products.php" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <form method="get" action="products.php" class="print-hide rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div class="grid grid-cols-2 gap-3 xl:grid-cols-12">
             <div class="relative col-span-2 xl:col-span-4">
                 <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
@@ -87,10 +96,20 @@ require __DIR__ . '/includes/header.php';
                 <h2 class="text-base font-semibold text-slate-900">Data Produk</h2>
                 <p class="text-xs text-slate-400">Menampilkan <?= count($products) ?> produk aktif<?= $hasFilter ? ' sesuai filter' : '' ?></p>
             </div>
-            <a href="product_create.php" class="inline-flex items-center gap-2 rounded-xl bg-pink-500 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-pink-600">
-                <i data-lucide="plus" class="h-4 w-4"></i>
-                Tambah Produk
-            </a>
+            <div class="flex flex-wrap items-center gap-2 print-hide">
+                <a href="<?= e($exportUrl) ?>" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-800">
+                    <i data-lucide="download" class="h-4 w-4"></i>
+                    Unduh CSV
+                </a>
+                <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-800">
+                    <i data-lucide="printer" class="h-4 w-4"></i>
+                    Cetak
+                </button>
+                <a href="product_create.php" class="inline-flex items-center gap-2 rounded-xl bg-pink-500 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-pink-600">
+                    <i data-lucide="plus" class="h-4 w-4"></i>
+                    Tambah Produk
+                </a>
+            </div>
         </div>
 
         <?php if (!$products): ?>
@@ -111,7 +130,7 @@ require __DIR__ . '/includes/header.php';
             </div>
         <?php else: ?>
             <!-- Daftar kartu untuk layar kecil -->
-            <div class="divide-y divide-slate-100 md:hidden">
+            <div class="print-hide divide-y divide-slate-100 md:hidden">
                 <?php foreach ($products as $row): ?>
                     <?php
                     $cardStatus = product_status($row['expiry_date'], $row['purchase_date'] ?? null);
@@ -197,7 +216,7 @@ require __DIR__ . '/includes/header.php';
             </div>
 
             <!-- Tabel untuk layar lebar -->
-            <div class="hidden overflow-x-auto md:block">
+            <div class="print-table hidden overflow-x-auto md:block">
                 <table class="w-full min-w-[960px] text-left text-sm">
                     <thead>
                         <tr class="border-b border-slate-100 bg-slate-50/70 text-xs uppercase tracking-wide text-slate-500">
@@ -206,8 +225,8 @@ require __DIR__ . '/includes/header.php';
                             <th class="px-4 py-3 font-semibold">Jumlah</th>
                             <th class="px-4 py-3 font-semibold">Kedaluwarsa</th>
                             <th class="px-4 py-3 font-semibold">Status</th>
-                            <th class="px-4 py-3 font-semibold">Tandai Selesai</th>
-                            <th class="px-5 py-3 text-right font-semibold">Aksi</th>
+                            <th class="print-hide px-4 py-3 font-semibold">Tandai Selesai</th>
+                            <th class="print-hide px-5 py-3 text-right font-semibold">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -237,7 +256,7 @@ require __DIR__ . '/includes/header.php';
                                         <?= e($meta['label']) ?>
                                     </span>
                                 </td>
-                                <td class="px-4 py-3.5">
+                                <td class="print-hide px-4 py-3.5">
                                     <div class="flex items-center gap-1.5">
                                         <form method="post" action="product_outcome.php" class="inline"
                                               data-confirm="Tandai &quot;<?= e($row['name']) ?>&quot; sebagai habis dipakai?">
@@ -261,7 +280,7 @@ require __DIR__ . '/includes/header.php';
                                         </form>
                                     </div>
                                 </td>
-                                <td class="px-5 py-3.5">
+                                <td class="print-hide px-5 py-3.5">
                                     <div class="flex items-center justify-end gap-1">
                                         <a href="product_show.php?id=<?= (int) $row['id'] ?>" title="Lihat detail"
                                            class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">

@@ -15,6 +15,19 @@ require __DIR__ . '/includes/header.php';
 
 <div class="animate-fade-up space-y-6">
 
+    <?php if ($historyCount > 0): ?>
+        <div class="print-hide flex flex-wrap items-center justify-end gap-2">
+            <a href="export.php?type=habits" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-800">
+                <i data-lucide="download" class="h-4 w-4"></i>
+                Unduh CSV
+            </a>
+            <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-800">
+                <i data-lucide="printer" class="h-4 w-4"></i>
+                Cetak
+            </button>
+        </div>
+    <?php endif; ?>
+
     <?php if ($historyCount === 0): ?>
 
         <!-- Riwayat masih kosong -->

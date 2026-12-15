@@ -1,5 +1,7 @@
 # PantauExp — Sistem Pemantauan Kedaluwarsa Produk
 
+> **Versi 2 (dalam pengembangan).** Repo ini adalah kelanjutan PantauExp v2. Kode di sini masih sama dengan v1, dan fitur baru akan ditambahkan bertahap. Repo v1: <https://github.com/zohraabdillah053-star/PantauExp>.
+
 Aplikasi web untuk mencatat dan memantau tanggal kedaluwarsa produk sehari-hari: makanan, minuman, obat-obatan, kosmetik, dan kebutuhan rumah tangga. Status setiap produk dihitung otomatis setiap hari, sehingga Anda tahu produk mana yang masih aman, hampir kedaluwarsa, atau sudah lewat.
 
 Dibangun dengan **PHP Native 8+**, **MySQL**, **PDO (prepared statements)**, **Tailwind CSS**, dan **Lucide Icons**. Tidak memerlukan login — aplikasi langsung bisa dipakai.

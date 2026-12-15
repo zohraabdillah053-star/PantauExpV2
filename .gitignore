@@ -22,3 +22,7 @@ yarn-error.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Arsip lokal / berkas build
+*.zip
+pantauexp-upload/

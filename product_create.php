@@ -5,12 +5,13 @@ $pageTitle  = 'Tambah Produk';
 $activePage = 'add';
 
 $data = [
-    'name'        => '',
-    'brand'       => '',
-    'category'    => '',
-    'quantity'    => '1',
-    'expiry_date' => '',
-    'notes'       => '',
+    'name'          => '',
+    'brand'         => '',
+    'category'      => '',
+    'quantity'      => '1',
+    'purchase_date' => today(),
+    'expiry_date'   => '',
+    'notes'         => '',
 ];
 $errors = [];
 
@@ -24,15 +25,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errors) {
         $stmt = db()->prepare(
-            'INSERT INTO products (name, brand, category, quantity, expiry_date, notes)
-             VALUES (:name, :brand, :category, :quantity, :expiry_date, :notes)'
+            'INSERT INTO products (name, brand, category, quantity, purchase_date, expiry_date, notes)
+             VALUES (:name, :brand, :category, :quantity, :purchase_date, :expiry_date, :notes)'
         );
         $stmt->execute([
             ':name'        => $data['name'],
             ':brand'       => $data['brand'] !== '' ? $data['brand'] : null,
             ':category'    => $data['category'],
-            ':quantity'    => (int) $data['quantity'],
-            ':expiry_date' => $data['expiry_date'],
+            ':quantity'      => (int) $data['quantity'],
+            ':purchase_date' => $data['purchase_date'],
+            ':expiry_date'   => $data['expiry_date'],
             ':notes'       => $data['notes'] !== '' ? $data['notes'] : null,
         ]);
 

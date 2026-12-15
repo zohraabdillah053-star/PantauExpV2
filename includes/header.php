@@ -9,6 +9,7 @@ $navItems = [
     ['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'layout-dashboard', 'href' => 'index.php'],
     ['key' => 'products',  'label' => 'Produk',    'icon' => 'package',          'href' => 'products.php'],
     ['key' => 'add',       'label' => 'Tambah Produk', 'icon' => 'plus-circle',  'href' => 'product_create.php'],
+    ['key' => 'insights',  'label' => 'Kebiasaan', 'icon' => 'chart-column',     'href' => 'insights.php'],
 ];
 ?>
 <!DOCTYPE html>

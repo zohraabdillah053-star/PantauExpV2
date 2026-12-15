@@ -1,6 +1,6 @@
 # PantauExp — Sistem Pemantauan Kedaluwarsa Produk
 
-> **Versi 2 (dalam pengembangan).** Repo ini adalah kelanjutan PantauExp v2. Kode di sini masih sama dengan v1, dan fitur baru akan ditambahkan bertahap. Repo v1: <https://github.com/zohraabdillah053-star/PantauExp>.
+> **Versi 2.** Repo ini adalah kelanjutan PantauExp. v2 menambah tiga fitur: status berbasis persentase sisa umur simpan, tombol **Habis Dipakai / Terbuang**, dan halaman **Kebiasaan Belanja**. Repo v1: <https://github.com/zohraabdillah053-star/PantauExp>.
 
 Aplikasi web untuk mencatat dan memantau tanggal kedaluwarsa produk sehari-hari: makanan, minuman, obat-obatan, kosmetik, dan kebutuhan rumah tangga. Status setiap produk dihitung otomatis setiap hari, sehingga Anda tahu produk mana yang masih aman, hampir kedaluwarsa, atau sudah lewat.
 
@@ -30,23 +30,30 @@ Berikut tangkapan layar aplikasi (berkas gambar ada di folder `capture/`). Tampi
 
 ## Fitur
 
-- **Dashboard statistik** — total produk, produk aman, segera kedaluwarsa, dan kedaluwarsa, lengkap dengan ringkasan distribusi status dan daftar "Perlu Perhatian".
+- **Status berbasis persentase sisa umur** — setiap produk menyimpan tanggal beli. Sistem menghitung total umur simpan (tanggal beli sampai kedaluwarsa), sisa umur (hari ini sampai kedaluwarsa), lalu persentasenya. Status: **Kedaluwarsa** (sudah lewat), **Kritis** (di bawah 20%), **Waspada** (20–50%), **Aman** (di atas 50%).
+- **Dashboard statistik** — total produk, produk aman, waspada, kritis, dan kedaluwarsa, lengkap dengan ringkasan distribusi status dan daftar "Perlu Perhatian".
+- **Tombol "Habis Dipakai" / "Terbuang"** — setiap produk aktif punya dua tombol untuk menandai hasil akhirnya. Tanggal selesai dicatat otomatis. Produk yang sudah ditandai tidak tampil di daftar utama.
+- **Ringkasan Kebiasaan Belanja** (`insights.php`) — perbandingan persen habis terpakai vs terbuang bulan ini, dan tiga barang paling sering terbuang beserta saran singkat (saran muncul bila barang terbuang minimal 2 kali).
 - **CRUD produk lengkap** — tambah, lihat detail, edit, dan hapus produk.
-- **Pemantauan otomatis** — status dihitung dari tanggal kedaluwarsa terhadap tanggal hari ini (zona Asia/Makassar), tanpa perlu memperbarui data secara manual.
+- **Pemantauan otomatis** — status dihitung ulang setiap halaman dibuka (zona Asia/Makassar), tanpa perlu memperbarui data secara manual.
 - **Pencarian & filter** — cari berdasarkan nama/merek, filter kategori, filter status, dan urutkan data.
 - **Data demo** — 13 produk contoh yang mencakup keempat status.
 - **UI responsif** — sidebar, kartu statistik, tabel produk, dan formulir yang nyaman di desktop maupun ponsel.
 
 ### Aturan status
 
+Persentase sisa umur = sisa umur (hari ini → kedaluwarsa) ÷ total umur simpan (tanggal beli → kedaluwarsa) × 100%.
+
 | Status | Kondisi | Label |
 |---|---|---|
-| **Aman** | Lebih dari 30 hari lagi | Pink |
-| **Segera Kedaluwarsa** | 0–30 hari lagi | Kuning |
-| **Kedaluwarsa Hari Ini** | Tanggal kedaluwarsa = hari ini | Oranye (label khusus) |
+| **Aman** | Sisa umur di atas 50% | Pink |
+| **Waspada** | Sisa umur 20–50% | Kuning |
+| **Kritis** | Sisa umur di bawah 20% (termasuk yang kedaluwarsa hari ini) | Oranye |
 | **Kedaluwarsa** | Tanggal sudah terlewati | Merah |
 
-> Catatan: pada filter status, pilihan **Kedaluwarsa** menampilkan produk yang sudah lewat **dan** yang kedaluwarsa hari ini, sedangkan pilihan **Kedaluwarsa Hari Ini** khusus menampilkan produk dengan tanggal hari ini. Kartu statistik "Kedaluwarsa" juga menghitung produk kedaluwarsa hari ini.
+Contoh: susu yang tersisa 4 hari dari umur simpan 10 hari (40%) berstatus **Waspada**. Mi instan yang tersisa 4 hari dari umur simpan hampir setahun (1%) berstatus **Kritis**.
+
+> Catatan: produk lama yang belum punya tanggal beli memakai aturan jumlah hari sementara: 0 hari = Kritis, 1–30 hari = Waspada, lebih dari 30 hari = Aman. Isi tanggal beli lewat menu Edit agar status persentase aktif.
 
 ---
 
@@ -60,7 +67,10 @@ PantauExp/
 ├── product_show.php       # Detail produk
 ├── product_edit.php       # Formulir edit produk
 ├── product_delete.php     # Handler hapus (POST + CSRF)
-├── database.sql           # Skema database + data demo
+├── product_outcome.php    # Handler tombol Habis Dipakai / Terbuang (POST + CSRF)
+├── insights.php           # Ringkasan kebiasaan belanja
+├── database.sql           # Skema database v2 + data demo
+├── migrate_v2.sql         # Migrasi database v1 -> v2
 ├── start.bat              # Jalankan server lokal + akses LAN
 ├── allow_firewall.bat     # Buka port 8000 di firewall Windows
 ├── config/
@@ -96,12 +106,15 @@ Database: `pantauexp` — tabel `products`.
 | `brand` | `VARCHAR(100) NULL` | Merek (opsional) |
 | `category` | `ENUM(...) NOT NULL` | Makanan, Minuman, Obat-obatan, Kosmetik, Kebutuhan Rumah Tangga |
 | `quantity` | `INT UNSIGNED NOT NULL DEFAULT 1` | Jumlah unit |
+| `purchase_date` | `DATE NULL` | Tanggal beli (dasar persentase sisa umur) |
 | `expiry_date` | `DATE NOT NULL` | Tanggal kedaluwarsa |
 | `notes` | `VARCHAR(500) NULL` | Catatan (opsional) |
+| `outcome` | `ENUM('used','wasted') NULL` | Hasil akhir: `used` = habis dipakai, `wasted` = terbuang, `NULL` = belum ditandai |
+| `outcome_date` | `DATE NULL` | Tanggal barang ditandai selesai |
 | `created_at` | `DATETIME DEFAULT CURRENT_TIMESTAMP` | Waktu dibuat |
 | `updated_at` | `DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE` | Waktu diperbarui |
 
-Indeks: `idx_expiry_date`, `idx_category`, `idx_name`.
+Indeks: `idx_expiry_date`, `idx_category`, `idx_name`, `idx_outcome`, `idx_outcome_date`.
 
 ---
 
@@ -163,6 +176,8 @@ Perintah ini membuat database `pantauexp`, tabel `products`, dan mengisi 13 prod
 
 > **Reset data demo:** jalankan ulang perintah impor di atas. Skrip akan menghapus tabel lalu membuatnya kembali.
 
+> **Sudah punya data v1?** Jangan impor ulang `database.sql` (itu menghapus data). Jalankan `migrate_v2.sql` sekali saja: lewat phpMyAdmin (tab Import) atau `mysql -u root -p pantauexp < migrate_v2.sql`. Kolom baru (`purchase_date`, `outcome`, `outcome_date`) ditambahkan tanpa menghapus data.
+
 ### 2. Jalankan aplikasi
 
 **Opsi A — Windows (paling mudah):**
@@ -215,7 +230,8 @@ Catatan:
 
 - Buka **Dashboard** untuk melihat ringkasan.
 - Klik **Tambah Produk** untuk mencatat produk baru.
-- Gunakan **Produk** untuk mencari, memfilter, melihat detail, mengedit, atau menghapus produk.
+- Gunakan **Produk** untuk mencari, memfilter, melihat detail, mengedit, menghapus, atau menandai barang **Habis Dipakai / Terbuang**.
+- Buka **Kebiasaan** untuk melihat ringkasan kebiasaan belanja dari barang yang sudah ditandai selesai.
 
 ---
 
@@ -255,25 +271,29 @@ Kolom **status tidak disimpan di database**. Yang disimpan hanya `expiry_date`, 
 |---|---|
 | `today()` | Tanggal hari ini di zona **Asia/Makassar** (WITA), format `Y-m-d` |
 | `days_left($expiry)` | Selisih hari: positif (masih depan), `0` (hari ini), negatif (sudah lewat) |
-| `product_status($expiry)` | Mengubah selisih hari menjadi `safe`, `soon`, `today`, atau `expired` |
+| `shelf_life_days($purchase, $expiry)` | Total umur simpan dari tanggal beli sampai kedaluwarsa |
+| `remaining_percent($purchase, $expiry)` | Persentase sisa umur simpan (dibulatkan) |
+| `product_status($expiry, $purchase)` | Mengubah persentase sisa umur menjadi `safe`, `warning`, `critical`, atau `expired` |
 | `status_meta($status)` | Label, warna badge, dan warna titik status |
-| `get_stats()` | Menghitung jumlah tiap status untuk dashboard |
+| `get_stats()` | Menghitung jumlah tiap status untuk dashboard (hanya produk aktif) |
 
 Contoh dengan tanggal hari ini **12 Desember 2026**:
 
-| `expiry_date` | `days_left()` | Status | Tampilan |
-|---|---|---|---|
-| 2026-12-11 | −1 | `expired` | Kedaluwarsa (merah) |
-| 2026-12-12 | 0 | `today` | Kedaluwarsa Hari Ini (oranye) |
-| 2026-12-13 | 1 | `soon` | Segera Kedaluwarsa (kuning) |
-| 2027-01-11 | 30 | `soon` | Segera Kedaluwarsa (kuning) |
-| 2027-01-12 | 31 | `safe` | Aman (pink) |
+| Tanggal beli | `expiry_date` | Sisa / total umur | Status | Tampilan |
+|---|---|---|---|---|
+| 2026-12-01 | 2026-12-11 | −1 hari | `expired` | Kedaluwarsa (merah) |
+| 2026-12-09 | 2026-12-12 | 0 / 3 hari = 0% | `critical` | Kritis (oranye) |
+| 2026-11-01 | 2026-12-18 | 6 / 47 hari = 13% | `critical` | Kritis (oranye) |
+| 2026-11-22 | 2026-12-20 | 8 / 28 hari = 29% | `warning` | Waspada (kuning) |
+| 2026-11-01 | 2027-01-20 | 39 / 80 hari = 49% | `warning` | Waspada (kuning) |
+| 2026-09-01 | 2027-06-30 | 201 / 302 hari = 66% | `safe` | Aman (pink) |
 
 Konsekuensinya:
 
-- **Tidak perlu cron job atau pembaruan manual.** Saat tanggal berganti, produk yang tadinya "Segera" otomatis menjadi "Kedaluwarsa Hari Ini" lalu "Kedaluwarsa" ketika halaman dibuka.
+- **Tidak perlu cron job atau pembaruan manual.** Saat tanggal berganti, persentase sisa umur dan status dihitung ulang ketika halaman dibuka.
 - **Filter status dijalankan di PHP**, bukan di SQL, karena hasilnya bergantung pada tanggal hari ini. Query mengambil data lebih dulu, lalu `array_filter()` menyaring baris sesuai status.
-- **Statistik** dihitung dari satu query (`SELECT expiry_date FROM products`), lalu dikelompokkan per status. Produk kedaluwarsa hari ini ikut dihitung pada kartu "Kedaluwarsa".
+- **Statistik** dihitung dari satu query (`SELECT expiry_date, purchase_date FROM products WHERE outcome IS NULL`), lalu dikelompokkan per status.
+- **Produk selesai tidak dihapus.** Tombol "Habis Dipakai" / "Terbuang" mengisi kolom `outcome` dan `outcome_date`; daftar utama hanya mengambil produk dengan `outcome IS NULL`. Halaman **Kebiasaan Belanja** membaca riwayat ini.
 
 ### 3. Session, CSRF, dan pesan flash
 
@@ -333,32 +353,40 @@ Buka aplikasi → Dashboard (index.php)
 3. Server menolak permintaan tanpa token yang sah, lalu menghapus baris dan menampilkan notifikasi.
 4. Menghapus lewat URL/`GET` tidak akan bekerja — handler hanya menerima POST.
 
-### E. Alur harian (otomatis, tanpa aksi pengguna)
+### E. Alur menandai barang selesai
+
+1. Di Daftar Produk, halaman Detail, setiap produk aktif punya tombol **Habis Dipakai** dan **Terbuang**.
+2. Tombol mengirim **POST** ke `product_outcome.php` berisi `id`, `outcome` (`used` / `wasted`), dan token CSRF, setelah dialog konfirmasi (`data-confirm`).
+3. Server mengisi `outcome` dan `outcome_date` = tanggal hari ini, lalu kembali ke halaman asal dengan notifikasi.
+4. Barang yang sudah ditandai tidak tampil di daftar utama, tetapi datanya tetap ada untuk halaman **Kebiasaan Belanja**.
+5. Barang kedaluwarsa yang belum ditandai tetap tampil berwarna merah sebagai pengingat.
+
+### F. Alur harian (otomatis, tanpa aksi pengguna)
 
 ```
 Hari berganti (Asia/Makassar)
         │
         ▼
-Halaman dibuka → today() dan days_left() dihitung ulang
+Halaman dibuka → today(), days_left(), remaining_percent() dihitung ulang
         │
         ▼
 Badge, kartu statistik, filter, dan "Perlu Perhatian" ikut berubah
         │
         ▼
-Aman (31 hari) → Segera (30 hari) → Hari Ini (0 hari) → Kedaluwarsa (−1 hari)
+Aman (> 50%) → Waspada (20-50%) → Kritis (< 20%) → Kedaluwarsa (lewat tanggal)
 ```
 
-### F. Ringkasan status dalam satu diagram
+### G. Ringkasan status dalam satu diagram
 
 ```
-            expiry_date
-                 │
-        ┌────────┴─────────┐
-        │        │         │
-   days < 0   days = 0   1 ≤ days ≤ 30        days > 30
-        │        │         │                    │
-   Kedaluwarsa  Hari Ini  Segera Kedaluwarsa    Aman
-     (merah)    (oranye)      (kuning)          (pink)
+            persentase sisa umur
+                    │
+       ┌────────────┼──────────────┐
+       │            │              │
+   sudah lewat   < 20%         20 - 50%        > 50%
+       │            │              │              │
+  Kedaluwarsa    Kritis         Waspada          Aman
+    (merah)     (oranye)        (kuning)        (pink)
 ```
 
 ---
@@ -367,6 +395,6 @@ Aman (31 hari) → Segera (30 hari) → Hari Ini (0 hari) → Kedaluwarsa (−1 
 
 - Seluruh query menggunakan **PDO prepared statements** (tanpa konkatenasi input).
 - Semua output di-escape dengan `htmlspecialchars` (`e()`).
-- Formulir tambah/edit/hapus dilindungi **token CSRF**; hapus hanya menerima **POST**.
+- Formulir tambah/edit/hapus dan tombol hasil akhir dilindungi **token CSRF**; hapus dan hasil akhir hanya menerima **POST**.
 - Validasi server-side: nama wajib (≤100 karakter), kategori harus valid, jumlah 1–1.000.000, tanggal harus format `Y-m-d` yang wajar, catatan ≤500 karakter.
 - Pesan error koneksi database tidak menampilkan kredensial.

@@ -18,12 +18,13 @@ $activePage = 'products';
 $productId  = (int) $product['id'];
 
 $data = [
-    'name'        => $product['name'],
-    'brand'       => $product['brand'] ?? '',
-    'category'    => $product['category'],
-    'quantity'    => (string) $product['quantity'],
-    'expiry_date' => $product['expiry_date'],
-    'notes'       => $product['notes'] ?? '',
+    'name'          => $product['name'],
+    'brand'         => $product['brand'] ?? '',
+    'category'      => $product['category'],
+    'quantity'      => (string) $product['quantity'],
+    'purchase_date' => $product['purchase_date'] ?? '',
+    'expiry_date'   => $product['expiry_date'],
+    'notes'         => $product['notes'] ?? '',
 ];
 $errors = [];
 
@@ -39,15 +40,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = db()->prepare(
             'UPDATE products
              SET name = :name, brand = :brand, category = :category,
-                 quantity = :quantity, expiry_date = :expiry_date, notes = :notes
+                 quantity = :quantity, purchase_date = :purchase_date,
+                 expiry_date = :expiry_date, notes = :notes
              WHERE id = :id'
         );
         $stmt->execute([
             ':name'        => $data['name'],
             ':brand'       => $data['brand'] !== '' ? $data['brand'] : null,
             ':category'    => $data['category'],
-            ':quantity'    => (int) $data['quantity'],
-            ':expiry_date' => $data['expiry_date'],
+            ':quantity'      => (int) $data['quantity'],
+            ':purchase_date' => $data['purchase_date'],
+            ':expiry_date'   => $data['expiry_date'],
             ':notes'       => $data['notes'] !== '' ? $data['notes'] : null,
             ':id'          => $productId,
         ]);

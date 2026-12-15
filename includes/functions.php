@@ -98,26 +98,91 @@ function days_left(string $expiryDate): int
 }
 
 /**
- * Tentukan status produk berdasarkan tanggal kedaluwarsa.
+ * Total umur simpan (hari) dari tanggal beli sampai kedaluwarsa.
+ * Null jika salah satu tanggal tidak valid.
+ */
+function shelf_life_days(string $purchaseDate, string $expiryDate): ?int
+{
+    $tz       = new DateTimeZone('Asia/Makassar');
+    $purchase = DateTimeImmutable::createFromFormat('!Y-m-d', $purchaseDate, $tz);
+    $expiry   = DateTimeImmutable::createFromFormat('!Y-m-d', $expiryDate, $tz);
+
+    if (!$purchase || !$expiry) {
+        return null;
+    }
+
+    return (int) $purchase->diff($expiry)->format('%r%a');
+}
+
+/**
+ * Persentase sisa umur simpan (belum dibulatkan, -100 sampai 100).
+ * Null jika tanggal beli belum diisi atau tidak valid.
+ */
+function remaining_percent_raw(?string $purchaseDate, string $expiryDate): ?float
+{
+    if ($purchaseDate === null || $purchaseDate === '') {
+        return null;
+    }
+
+    $total = shelf_life_days($purchaseDate, $expiryDate);
+    if ($total === null) {
+        return null;
+    }
+
+    $remaining = days_left($expiryDate);
+
+    if ($total <= 0) {
+        return $remaining > 0 ? 100.0 : 0.0;
+    }
+
+    $pct = $remaining / $total * 100;
+
+    return max(-100.0, min(100.0, $pct));
+}
+
+/**
+ * Persentase sisa umur simpan, dibulatkan ke bilangan bulat.
+ */
+function remaining_percent(?string $purchaseDate, string $expiryDate): ?int
+{
+    $pct = remaining_percent_raw($purchaseDate, $expiryDate);
+    return $pct === null ? null : (int) round($pct);
+}
+
+/**
+ * Tentukan status produk berdasarkan persentase sisa umur simpan.
  *
  * Kembalian:
- *  - expired  : tanggal sudah terlewati
- *  - today    : kedaluwarsa hari ini
- *  - soon     : 1-30 hari lagi
- *  - safe     : lebih dari 30 hari
+ *  - expired  : tanggal kedaluwarsa sudah terlewati
+ *  - critical : sisa umur di bawah 20%
+ *  - warning  : sisa umur 20-50%
+ *  - safe     : sisa umur di atas 50%
+ *
+ * Data lama tanpa tanggal beli memakai aturan jumlah hari:
+ *  - 0 hari -> critical, 1-SOON_DAYS hari -> warning, lebih -> safe.
  */
-function product_status(string $expiryDate): string
+function product_status(string $expiryDate, ?string $purchaseDate = null): string
 {
     $days = days_left($expiryDate);
 
     if ($days < 0) {
         return 'expired';
     }
-    if ($days === 0) {
-        return 'today';
+
+    $pct = remaining_percent_raw($purchaseDate, $expiryDate);
+
+    if ($pct === null) {
+        if ($days === 0) {
+            return 'critical';
+        }
+        return $days <= SOON_DAYS ? 'warning' : 'safe';
     }
-    if ($days <= SOON_DAYS) {
-        return 'soon';
+
+    if ($pct < 20) {
+        return 'critical';
+    }
+    if ($pct <= 50) {
+        return 'warning';
     }
     return 'safe';
 }
@@ -128,15 +193,15 @@ function product_status(string $expiryDate): string
 function status_meta(string $status): array
 {
     return match ($status) {
-        'expired' => ['label' => 'Kedaluwarsa', 'badge' => 'bg-red-50 text-red-700 ring-red-200', 'dot' => 'bg-red-500'],
-        'today'   => ['label' => 'Kedaluwarsa Hari Ini', 'badge' => 'bg-orange-50 text-orange-700 ring-orange-200', 'dot' => 'bg-orange-500'],
-        'soon'    => ['label' => 'Segera Kedaluwarsa', 'badge' => 'bg-amber-50 text-amber-700 ring-amber-200', 'dot' => 'bg-amber-500'],
-        default   => ['label' => 'Aman', 'badge' => 'bg-pink-50 text-pink-600 ring-pink-200', 'dot' => 'bg-pink-500'],
+        'expired'  => ['label' => 'Kedaluwarsa', 'badge' => 'bg-red-50 text-red-700 ring-red-200', 'dot' => 'bg-red-500', 'text' => 'text-red-600'],
+        'critical' => ['label' => 'Kritis', 'badge' => 'bg-orange-50 text-orange-700 ring-orange-200', 'dot' => 'bg-orange-500', 'text' => 'text-orange-600'],
+        'warning'  => ['label' => 'Waspada', 'badge' => 'bg-amber-50 text-amber-700 ring-amber-200', 'dot' => 'bg-amber-500', 'text' => 'text-amber-600'],
+        default    => ['label' => 'Aman', 'badge' => 'bg-pink-50 text-pink-600 ring-pink-200', 'dot' => 'bg-pink-500', 'text' => 'text-pink-600'],
     };
 }
 
 /**
- * Teks sisa waktu yang mudah dibaca.
+ * Teks sisa waktu yang mudah dibaca (tanpa persentase).
  */
 function days_left_label(string $expiryDate): string
 {
@@ -149,6 +214,30 @@ function days_left_label(string $expiryDate): string
         return 'Hari ini';
     }
     return $days . ' hari lagi';
+}
+
+/**
+ * Teks sisa waktu + persentase sisa umur simpan.
+ */
+function remaining_label(?string $purchaseDate, string $expiryDate): string
+{
+    $days = days_left($expiryDate);
+
+    if ($days < 0) {
+        return abs($days) . ' hari lalu';
+    }
+    if ($days === 0) {
+        return 'Kedaluwarsa hari ini';
+    }
+
+    $pct  = remaining_percent($purchaseDate, $expiryDate);
+    $text = $days . ' hari lagi';
+
+    if ($pct !== null) {
+        $text .= ' · ' . $pct . '%';
+    }
+
+    return $text;
 }
 
 /**
@@ -168,6 +257,22 @@ function format_date(string $date): string
 }
 
 /**
+ * Nama bulan lengkap, contoh: Desember 2026.
+ */
+function month_label(string $month): string
+{
+    $bulan = [
+        1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+    $dt = DateTimeImmutable::createFromFormat('!Y-m', $month);
+    if (!$dt) {
+        return $month;
+    }
+    return $bulan[(int) $dt->format('n')] . ' ' . $dt->format('Y');
+}
+
+/**
  * Daftar kategori yang tersedia.
  */
 function categories(): array
@@ -176,11 +281,46 @@ function categories(): array
 }
 
 /**
- * Ambil semua produk dengan filter opsional.
+ * Label hasil akhir produk.
+ */
+function outcome_label(?string $outcome): string
+{
+    return match ($outcome) {
+        'used'   => 'Habis Dipakai',
+        'wasted' => 'Terbuang',
+        default  => 'Belum Ditandai',
+    };
+}
+
+/**
+ * Label & kelas warna untuk hasil akhir produk.
+ */
+function outcome_meta(?string $outcome): array
+{
+    return match ($outcome) {
+        'used'   => ['label' => 'Habis Dipakai', 'badge' => 'bg-emerald-50 text-emerald-700 ring-emerald-200', 'dot' => 'bg-emerald-500', 'icon' => 'circle-check'],
+        'wasted' => ['label' => 'Terbuang', 'badge' => 'bg-red-50 text-red-700 ring-red-200', 'dot' => 'bg-red-500', 'icon' => 'circle-x'],
+        default  => ['label' => 'Aktif', 'badge' => 'bg-slate-100 text-slate-600 ring-slate-200', 'dot' => 'bg-slate-400', 'icon' => 'package'],
+    };
+}
+
+/**
+ * Samakan penulisan nama produk untuk pengelompokan di ringkasan kebiasaan:
+ * huruf kecil, spasi dirapikan.
+ */
+function normalize_product_name(string $name): string
+{
+    $name = trim($name);
+    $name = preg_replace('/\s+/u', ' ', $name) ?? $name;
+    return mb_strtolower($name, 'UTF-8');
+}
+
+/**
+ * Ambil produk aktif (belum ditandai habis/terbuang) dengan filter opsional.
  */
 function get_products(string $search = '', string $category = '', string $status = '', string $sort = 'expiry_asc'): array
 {
-    $sql    = 'SELECT * FROM products WHERE 1=1';
+    $sql    = 'SELECT * FROM products WHERE outcome IS NULL';
     $params = [];
 
     if ($search !== '') {
@@ -207,13 +347,9 @@ function get_products(string $search = '', string $category = '', string $status
     $rows = $stmt->fetchAll();
 
     // Filter status dihitung di PHP karena bergantung pada tanggal hari ini.
-    if ($status !== '' && in_array($status, ['safe', 'soon', 'expired', 'today'], true)) {
+    if ($status !== '' && in_array($status, ['safe', 'warning', 'critical', 'expired'], true)) {
         $rows = array_values(array_filter($rows, static function (array $row) use ($status): bool {
-            $rowStatus = product_status($row['expiry_date']);
-            if ($status === 'expired') {
-                return $rowStatus === 'expired' || $rowStatus === 'today';
-            }
-            return $rowStatus === $status;
+            return product_status($row['expiry_date'], $row['purchase_date'] ?? null) === $status;
         }));
     }
 
@@ -232,21 +368,16 @@ function get_product(int $id): ?array
 }
 
 /**
- * Statistik ringkasan dashboard.
+ * Statistik ringkasan dashboard (hanya produk aktif).
  */
 function get_stats(): array
 {
-    $rows = db()->query('SELECT expiry_date FROM products')->fetchAll();
+    $rows = db()->query('SELECT expiry_date, purchase_date FROM products WHERE outcome IS NULL')->fetchAll();
 
-    $stats = ['total' => count($rows), 'safe' => 0, 'soon' => 0, 'expired' => 0, 'today' => 0];
+    $stats = ['total' => count($rows), 'safe' => 0, 'warning' => 0, 'critical' => 0, 'expired' => 0];
     foreach ($rows as $row) {
-        $status = product_status($row['expiry_date']);
-        if ($status === 'today') {
-            $stats['today']++;
-            $stats['expired']++;
-        } else {
-            $stats[$status]++;
-        }
+        $status = product_status($row['expiry_date'], $row['purchase_date'] ?? null);
+        $stats[$status]++;
     }
     return $stats;
 }
@@ -258,12 +389,13 @@ function get_stats(): array
 function validate_product(array $input): array
 {
     $data = [
-        'name'        => trim((string) ($input['name'] ?? '')),
-        'brand'       => trim((string) ($input['brand'] ?? '')),
-        'category'    => trim((string) ($input['category'] ?? '')),
-        'quantity'    => trim((string) ($input['quantity'] ?? '')),
-        'expiry_date' => trim((string) ($input['expiry_date'] ?? '')),
-        'notes'       => trim((string) ($input['notes'] ?? '')),
+        'name'          => trim((string) ($input['name'] ?? '')),
+        'brand'         => trim((string) ($input['brand'] ?? '')),
+        'category'      => trim((string) ($input['category'] ?? '')),
+        'quantity'      => trim((string) ($input['quantity'] ?? '')),
+        'purchase_date' => trim((string) ($input['purchase_date'] ?? '')),
+        'expiry_date'   => trim((string) ($input['expiry_date'] ?? '')),
+        'notes'         => trim((string) ($input['notes'] ?? '')),
     ];
 
     $errors = [];
@@ -288,6 +420,17 @@ function validate_product(array $input): array
         $errors['quantity'] = 'Jumlah harus angka 1 - 1.000.000.';
     }
 
+    if ($data['purchase_date'] === '') {
+        $errors['purchase_date'] = 'Tanggal beli wajib diisi.';
+    } else {
+        $dt = DateTimeImmutable::createFromFormat('!Y-m-d', $data['purchase_date']);
+        if (!$dt || $dt->format('Y-m-d') !== $data['purchase_date']) {
+            $errors['purchase_date'] = 'Format tanggal tidak valid.';
+        } elseif ((int) $dt->format('Y') < 1900 || (int) $dt->format('Y') > 2200) {
+            $errors['purchase_date'] = 'Tahun tanggal beli tidak wajar.';
+        }
+    }
+
     if ($data['expiry_date'] === '') {
         $errors['expiry_date'] = 'Tanggal kedaluwarsa wajib diisi.';
     } else {
@@ -299,9 +442,100 @@ function validate_product(array $input): array
         }
     }
 
+    if (!isset($errors['purchase_date']) && !isset($errors['expiry_date'])
+        && $data['purchase_date'] > $data['expiry_date']) {
+        $errors['purchase_date'] = 'Tanggal beli tidak boleh setelah tanggal kedaluwarsa.';
+    }
+
     if (mb_strlen($data['notes']) > 500) {
         $errors['notes'] = 'Catatan maksimal 500 karakter.';
     }
 
     return [$data, $errors];
+}
+
+/**
+ * Ringkasan hasil akhir pada satu bulan (format Y-m).
+ * Mengembalikan used, wasted, total, pct_used, pct_wasted.
+ */
+function get_month_summary(string $month): array
+{
+    $tz    = new DateTimeZone('Asia/Makassar');
+    $start = DateTimeImmutable::createFromFormat('!Y-m-d', $month . '-01', $tz);
+    if (!$start) {
+        $start = new DateTimeImmutable('first day of this month', $tz);
+    }
+    $end = $start->modify('first day of next month');
+
+    $stmt = db()->prepare(
+        "SELECT outcome, COUNT(*) AS total
+           FROM products
+          WHERE outcome IS NOT NULL
+            AND outcome_date >= :start
+            AND outcome_date < :end
+       GROUP BY outcome"
+    );
+    $stmt->execute([
+        ':start' => $start->format('Y-m-d'),
+        ':end'   => $end->format('Y-m-d'),
+    ]);
+
+    $summary = ['used' => 0, 'wasted' => 0, 'total' => 0];
+    foreach ($stmt->fetchAll() as $row) {
+        $key = (string) $row['outcome'];
+        if (isset($summary[$key])) {
+            $summary[$key] = (int) $row['total'];
+        }
+    }
+
+    $summary['total'] = $summary['used'] + $summary['wasted'];
+    if ($summary['total'] > 0) {
+        $summary['pct_used']   = (int) round($summary['used'] / $summary['total'] * 100);
+        $summary['pct_wasted'] = 100 - $summary['pct_used'];
+    } else {
+        $summary['pct_used']   = 0;
+        $summary['pct_wasted'] = 0;
+    }
+
+    return $summary;
+}
+
+/**
+ * Barang yang paling sering terbuang, dikelompokkan per nama
+ * (huruf besar/kecil dan spasi disamakan).
+ */
+function get_top_wasted(int $limit = 3): array
+{
+    $rows = db()->query(
+        "SELECT name, COUNT(*) AS total
+           FROM products
+          WHERE outcome = 'wasted'
+       GROUP BY name
+       ORDER BY total DESC, name ASC"
+    )->fetchAll();
+
+    $grouped = [];
+    foreach ($rows as $row) {
+        $name = trim((string) $row['name']);
+        $key  = normalize_product_name($name);
+        if (!isset($grouped[$key])) {
+            $grouped[$key] = ['name' => $name, 'count' => 0];
+        }
+        $grouped[$key]['count'] += (int) $row['total'];
+    }
+
+    $grouped = array_values($grouped);
+    usort($grouped, static function (array $a, array $b): int {
+        return ($b['count'] <=> $a['count']) ?: strcmp($a['name'], $b['name']);
+    });
+
+    return array_slice($grouped, 0, $limit);
+}
+
+/**
+ * Jumlah semua produk yang sudah punya hasil akhir (habis/terbuang).
+ */
+function outcome_history_count(): int
+{
+    return (int) db()->query('SELECT COUNT(*) FROM products WHERE outcome IS NOT NULL')->fetchColumn();
 }

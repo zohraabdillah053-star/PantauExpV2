@@ -16,9 +16,12 @@ if (!$product) {
 $pageTitle  = 'Detail Produk';
 $activePage = 'products';
 
-$status = product_status($product['expiry_date']);
-$meta   = status_meta($status);
-$days   = days_left($product['expiry_date']);
+$purchaseDate = $product['purchase_date'] ?? null;
+$status       = product_status($product['expiry_date'], $purchaseDate);
+$meta         = status_meta($status);
+$shelfLife    = $purchaseDate ? shelf_life_days($purchaseDate, $product['expiry_date']) : null;
+$remainingPct = remaining_percent($purchaseDate, $product['expiry_date']);
+$outcomeMeta  = outcome_meta($product['outcome'] ?? null);
 
 require __DIR__ . '/includes/header.php';
 ?>
@@ -65,16 +68,61 @@ require __DIR__ . '/includes/header.php';
             </div>
         </div>
 
+        <?php if (($product['outcome'] ?? null) === null): ?>
+            <div class="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+                <div>
+                    <p class="text-sm font-semibold text-slate-700">Sudah selesai?</p>
+                    <p class="text-xs text-slate-400">Tandai hasil akhirnya. Barang yang ditandai selesai tidak tampil di daftar utama.</p>
+                </div>
+                <div class="flex gap-2">
+                    <form method="post" action="product_outcome.php" class="flex-1 sm:flex-none"
+                          data-confirm="Tandai &quot;<?= e($product['name']) ?>&quot; sebagai habis dipakai?">
+                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                        <input type="hidden" name="id" value="<?= (int) $product['id'] ?>">
+                        <input type="hidden" name="outcome" value="used">
+                        <input type="hidden" name="return_to" value="show">
+                        <button type="submit"
+                                class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100">
+                            <i data-lucide="circle-check" class="h-4 w-4"></i> Habis Dipakai
+                        </button>
+                    </form>
+                    <form method="post" action="product_outcome.php" class="flex-1 sm:flex-none"
+                          data-confirm="Tandai &quot;<?= e($product['name']) ?>&quot; sebagai terbuang?">
+                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                        <input type="hidden" name="id" value="<?= (int) $product['id'] ?>">
+                        <input type="hidden" name="outcome" value="wasted">
+                        <input type="hidden" name="return_to" value="show">
+                        <button type="submit"
+                                class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100">
+                            <i data-lucide="circle-x" class="h-4 w-4"></i> Terbuang
+                        </button>
+                    </form>
+                </div>
+            </div>
+        <?php else: ?>
+            <div class="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50/60 px-5 py-4 sm:px-7">
+                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset <?= e($outcomeMeta['badge']) ?>">
+                    <span class="h-1.5 w-1.5 rounded-full <?= e($outcomeMeta['dot']) ?>"></span>
+                    <?= e($outcomeMeta['label']) ?>
+                </span>
+                <p class="text-xs text-slate-500">Ditandai selesai pada <?= $product['outcome_date'] ? e(format_date($product['outcome_date'])) : '—' ?>.</p>
+            </div>
+        <?php endif; ?>
+
         <!-- Sorotan sisa waktu -->
-        <div class="grid grid-cols-1 gap-px bg-slate-100 sm:grid-cols-3">
+        <div class="grid grid-cols-2 gap-px bg-slate-100 sm:grid-cols-4">
+            <div class="bg-white p-5">
+                <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Tanggal Beli</p>
+                <p class="mt-1 text-lg font-semibold text-slate-900"><?= $purchaseDate ? e(format_date($purchaseDate)) : '—' ?></p>
+            </div>
             <div class="bg-white p-5">
                 <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Tanggal Kedaluwarsa</p>
                 <p class="mt-1 text-lg font-semibold text-slate-900"><?= e(format_date($product['expiry_date'])) ?></p>
             </div>
             <div class="bg-white p-5">
                 <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Sisa Waktu</p>
-                <p class="mt-1 text-lg font-semibold <?= $days < 0 ? 'text-red-600' : ($days <= SOON_DAYS ? 'text-amber-600' : 'text-pink-500') ?>">
-                    <?= e(days_left_label($product['expiry_date'])) ?>
+                <p class="mt-1 text-lg font-semibold <?= e($meta['text']) ?>">
+                    <?= e(remaining_label($purchaseDate, $product['expiry_date'])) ?>
                 </p>
             </div>
             <div class="bg-white p-5">
@@ -87,6 +135,16 @@ require __DIR__ . '/includes/header.php';
             <div class="flex flex-col gap-0.5 px-4 py-4 sm:flex-row sm:items-start sm:gap-4 sm:px-7">
                 <dt class="shrink-0 text-xs uppercase tracking-wide text-slate-400 sm:w-40 sm:text-sm sm:normal-case sm:tracking-normal sm:text-slate-500">Kategori</dt>
                 <dd class="text-sm font-medium text-slate-800"><?= e($product['category']) ?></dd>
+            </div>
+            <div class="flex flex-col gap-0.5 px-4 py-4 sm:flex-row sm:items-start sm:gap-4 sm:px-7">
+                <dt class="shrink-0 text-xs uppercase tracking-wide text-slate-400 sm:w-40 sm:text-sm sm:normal-case sm:tracking-normal sm:text-slate-500">Umur Simpan</dt>
+                <dd class="text-sm font-medium text-slate-800">
+                    <?php if ($shelfLife !== null && $shelfLife > 0): ?>
+                        <?= (int) $shelfLife ?> hari<?= $remainingPct !== null ? ' · sisa ' . (int) $remainingPct . '%' : '' ?>
+                    <?php else: ?>
+                        —
+                    <?php endif; ?>
+                </dd>
             </div>
             <div class="flex flex-col gap-0.5 px-4 py-4 sm:flex-row sm:items-start sm:gap-4 sm:px-7">
                 <dt class="shrink-0 text-xs uppercase tracking-wide text-slate-400 sm:w-40 sm:text-sm sm:normal-case sm:tracking-normal sm:text-slate-500">Merek</dt>

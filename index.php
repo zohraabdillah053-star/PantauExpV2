@@ -6,11 +6,21 @@ $activePage = 'dashboard';
 
 $stats = get_stats();
 
-// Produk yang perlu perhatian: kedaluwarsa hari ini, segera, dan sudah lewat.
+// Produk yang perlu perhatian: belum selesai dan berstatus waspada, kritis, atau kedaluwarsa.
+// Diurutkan dari persentase sisa umur terkecil.
 $attention = get_products('', '', '', 'expiry_asc');
 $attention = array_values(array_filter($attention, static function (array $row): bool {
-    return in_array(product_status($row['expiry_date']), ['expired', 'today', 'soon'], true);
+    return in_array(product_status($row['expiry_date'], $row['purchase_date'] ?? null), ['expired', 'critical', 'warning'], true);
 }));
+usort($attention, static function (array $a, array $b): int {
+    $pct = static function (array $row): int {
+        if (days_left($row['expiry_date']) < 0) {
+            return -1;
+        }
+        return remaining_percent($row['purchase_date'] ?? null, $row['expiry_date']) ?? 100;
+    };
+    return ($pct($a) <=> $pct($b)) ?: strcmp($a['expiry_date'], $b['expiry_date']);
+});
 $attention = array_slice($attention, 0, 6);
 
 $cards = [
@@ -20,7 +30,7 @@ $cards = [
         'icon'  => 'package',
         'tone'  => 'bg-slate-100 text-slate-600',
         'href'  => 'products.php',
-        'hint'  => 'Semua produk terdaftar',
+        'hint'  => 'Semua produk aktif',
     ],
     [
         'label' => 'Produk Aman',
@@ -28,23 +38,31 @@ $cards = [
         'icon'  => 'shield-check',
         'tone'  => 'bg-pink-100 text-pink-600',
         'href'  => 'products.php?status=safe',
-        'hint'  => 'Lebih dari 30 hari',
+        'hint'  => 'Sisa umur di atas 50%',
     ],
     [
-        'label' => 'Segera Kedaluwarsa',
-        'value' => $stats['soon'],
+        'label' => 'Waspada',
+        'value' => $stats['warning'],
         'icon'  => 'alarm-clock',
         'tone'  => 'bg-amber-100 text-amber-700',
-        'href'  => 'products.php?status=soon',
-        'hint'  => '0 - 30 hari lagi',
+        'href'  => 'products.php?status=warning',
+        'hint'  => 'Sisa umur 20 - 50%',
+    ],
+    [
+        'label' => 'Kritis',
+        'value' => $stats['critical'],
+        'icon'  => 'circle-alert',
+        'tone'  => 'bg-orange-100 text-orange-700',
+        'href'  => 'products.php?status=critical',
+        'hint'  => 'Sisa umur di bawah 20%',
     ],
     [
         'label' => 'Kedaluwarsa',
         'value' => $stats['expired'],
-        'icon'  => 'circle-alert',
+        'icon'  => 'circle-x',
         'tone'  => 'bg-red-100 text-red-700',
         'href'  => 'products.php?status=expired',
-        'hint'  => $stats['today'] > 0 ? $stats['today'] . ' kedaluwarsa hari ini' : 'Sudah terlewati',
+        'hint'  => 'Sudah lewat tanggal',
     ],
 ];
 
@@ -73,7 +91,7 @@ require __DIR__ . '/includes/header.php';
     </section>
 
     <!-- Kartu statistik -->
-    <section class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
         <?php foreach ($cards as $card): ?>
             <a href="<?= e($card['href']) ?>"
                class="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-pink-200 hover:shadow-md sm:p-5">
@@ -118,7 +136,7 @@ require __DIR__ . '/includes/header.php';
                 <ul class="divide-y divide-slate-100">
                     <?php foreach ($attention as $row): ?>
                         <?php
-                        $status = product_status($row['expiry_date']);
+                        $status = product_status($row['expiry_date'], $row['purchase_date'] ?? null);
                         $meta   = status_meta($status);
                         ?>
                         <li class="flex items-center gap-3 px-4 py-3.5 sm:gap-4 sm:px-5">
@@ -133,7 +151,7 @@ require __DIR__ . '/includes/header.php';
                             </div>
                             <div class="hidden text-right text-xs text-slate-500 sm:block">
                                 <?= e(format_date($row['expiry_date'])) ?>
-                                <p class="text-slate-400"><?= e(days_left_label($row['expiry_date'])) ?></p>
+                                <p class="text-slate-400"><?= e(remaining_label($row['purchase_date'] ?? null, $row['expiry_date'])) ?></p>
                             </div>
                             <span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset <?= e($meta['badge']) ?>">
                                 <?= e($meta['label']) ?>
@@ -153,7 +171,8 @@ require __DIR__ . '/includes/header.php';
             $total = max(1, $stats['total']);
             $bars = [
                 ['label' => 'Aman', 'value' => $stats['safe'], 'class' => 'bg-pink-500'],
-                ['label' => 'Segera Kedaluwarsa', 'value' => $stats['soon'], 'class' => 'bg-amber-500'],
+                ['label' => 'Waspada', 'value' => $stats['warning'], 'class' => 'bg-amber-500'],
+                ['label' => 'Kritis', 'value' => $stats['critical'], 'class' => 'bg-orange-500'],
                 ['label' => 'Kedaluwarsa', 'value' => $stats['expired'], 'class' => 'bg-red-500'],
             ];
             ?>
@@ -178,10 +197,10 @@ require __DIR__ . '/includes/header.php';
                     Aturan Status
                 </div>
                 <ul class="mt-2 space-y-1.5 text-xs text-slate-500">
-                    <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-pink-500"></span>Aman: lebih dari 30 hari</li>
-                    <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>Segera: 0 - 30 hari</li>
-                    <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-orange-500"></span>Hari ini: label khusus</li>
-                    <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>Kedaluwarsa: sudah lewat</li>
+                    <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-pink-500"></span>Aman: sisa umur di atas 50%</li>
+                    <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>Waspada: sisa umur 20 - 50%</li>
+                    <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-orange-500"></span>Kritis: sisa umur di bawah 20%</li>
+                    <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>Kedaluwarsa: tanggal sudah lewat</li>
                 </ul>
             </div>
         </section>

@@ -12,11 +12,11 @@ $sort     = trim((string) ($_GET['sort'] ?? 'expiry_asc'));
 $products = get_products($search, $category, $status, $sort);
 
 $statusOptions = [
-    ''        => 'Semua Status',
-    'safe'    => 'Aman',
-    'soon'    => 'Segera Kedaluwarsa',
-    'today'   => 'Kedaluwarsa Hari Ini',
-    'expired' => 'Kedaluwarsa',
+    ''         => 'Semua Status',
+    'safe'     => 'Aman',
+    'warning'  => 'Waspada',
+    'critical' => 'Kritis',
+    'expired'  => 'Kedaluwarsa',
 ];
 
 $sortOptions = [
@@ -85,7 +85,7 @@ require __DIR__ . '/includes/header.php';
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
             <div>
                 <h2 class="text-base font-semibold text-slate-900">Data Produk</h2>
-                <p class="text-xs text-slate-400">Menampilkan <?= count($products) ?> produk<?= $hasFilter ? ' sesuai filter' : '' ?></p>
+                <p class="text-xs text-slate-400">Menampilkan <?= count($products) ?> produk aktif<?= $hasFilter ? ' sesuai filter' : '' ?></p>
             </div>
             <a href="product_create.php" class="inline-flex items-center gap-2 rounded-xl bg-pink-500 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-pink-600">
                 <i data-lucide="plus" class="h-4 w-4"></i>
@@ -100,7 +100,7 @@ require __DIR__ . '/includes/header.php';
                 </span>
                 <p class="mt-4 text-sm font-semibold text-slate-700">Tidak ada produk ditemukan</p>
                 <p class="mt-1 max-w-sm text-xs text-slate-400">
-                    <?= $hasFilter ? 'Coba ubah kata kunci atau reset filter untuk melihat semua produk.' : 'Belum ada produk yang dicatat. Mulai dengan menambahkan produk pertama Anda.' ?>
+                    <?= $hasFilter ? 'Coba ubah kata kunci atau reset filter untuk melihat semua produk.' : 'Belum ada produk aktif yang dicatat. Mulai dengan menambahkan produk pertama Anda.' ?>
                 </p>
                 <div class="mt-4 flex gap-2">
                     <?php if ($hasFilter): ?>
@@ -114,9 +114,8 @@ require __DIR__ . '/includes/header.php';
             <div class="divide-y divide-slate-100 md:hidden">
                 <?php foreach ($products as $row): ?>
                     <?php
-                    $cardStatus = product_status($row['expiry_date']);
+                    $cardStatus = product_status($row['expiry_date'], $row['purchase_date'] ?? null);
                     $cardMeta   = status_meta($cardStatus);
-                    $cardDays   = days_left($row['expiry_date']);
                     ?>
                     <div class="px-4 py-4">
                         <div class="flex items-start justify-between gap-3">
@@ -145,13 +144,36 @@ require __DIR__ . '/includes/header.php';
                                 <i data-lucide="calendar-days" class="h-3.5 w-3.5 shrink-0 text-slate-400"></i>
                                 <?= e(format_date($row['expiry_date'])) ?>
                             </p>
-                            <p class="flex items-center gap-1.5 font-medium <?= $cardDays < 0 ? 'text-red-600' : ($cardDays <= SOON_DAYS ? 'text-amber-600' : 'text-pink-600') ?>">
+                            <p class="flex items-center gap-1.5 font-medium <?= e($cardMeta['text']) ?>">
                                 <i data-lucide="clock" class="h-3.5 w-3.5 shrink-0"></i>
-                                <?= e(days_left_label($row['expiry_date'])) ?>
+                                <?= e(remaining_label($row['purchase_date'] ?? null, $row['expiry_date'])) ?>
                             </p>
                         </div>
 
-                        <div class="mt-3 flex items-center gap-2">
+                        <div class="mt-3 grid grid-cols-2 gap-2">
+                            <form method="post" action="product_outcome.php"
+                                  data-confirm="Tandai &quot;<?= e($row['name']) ?>&quot; sebagai habis dipakai? Barang akan hilang dari daftar utama.">
+                                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                <input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
+                                <input type="hidden" name="outcome" value="used">
+                                <button type="submit"
+                                        class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">
+                                    <i data-lucide="circle-check" class="h-3.5 w-3.5"></i> Habis Dipakai
+                                </button>
+                            </form>
+                            <form method="post" action="product_outcome.php"
+                                  data-confirm="Tandai &quot;<?= e($row['name']) ?>&quot; sebagai terbuang? Barang akan hilang dari daftar utama.">
+                                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                <input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
+                                <input type="hidden" name="outcome" value="wasted">
+                                <button type="submit"
+                                        class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                                    <i data-lucide="circle-x" class="h-3.5 w-3.5"></i> Terbuang
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="mt-2 flex items-center gap-2">
                             <a href="product_show.php?id=<?= (int) $row['id'] ?>"
                                class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600">
                                 <i data-lucide="eye" class="h-3.5 w-3.5"></i> Lihat
@@ -165,7 +187,7 @@ require __DIR__ . '/includes/header.php';
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
                                 <button type="submit"
-                                        class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600">
+                                        class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600">
                                     <i data-lucide="trash-2" class="h-3.5 w-3.5"></i> Hapus
                                 </button>
                             </form>
@@ -176,7 +198,7 @@ require __DIR__ . '/includes/header.php';
 
             <!-- Tabel untuk layar lebar -->
             <div class="hidden overflow-x-auto md:block">
-                <table class="w-full min-w-[720px] text-left text-sm">
+                <table class="w-full min-w-[960px] text-left text-sm">
                     <thead>
                         <tr class="border-b border-slate-100 bg-slate-50/70 text-xs uppercase tracking-wide text-slate-500">
                             <th class="px-5 py-3 font-semibold">Produk</th>
@@ -184,13 +206,14 @@ require __DIR__ . '/includes/header.php';
                             <th class="px-4 py-3 font-semibold">Jumlah</th>
                             <th class="px-4 py-3 font-semibold">Kedaluwarsa</th>
                             <th class="px-4 py-3 font-semibold">Status</th>
+                            <th class="px-4 py-3 font-semibold">Tandai Selesai</th>
                             <th class="px-5 py-3 text-right font-semibold">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         <?php foreach ($products as $row): ?>
                             <?php
-                            $productStatus = product_status($row['expiry_date']);
+                            $productStatus = product_status($row['expiry_date'], $row['purchase_date'] ?? null);
                             $meta = status_meta($productStatus);
                             ?>
                             <tr class="transition hover:bg-slate-50/60">
@@ -206,13 +229,37 @@ require __DIR__ . '/includes/header.php';
                                 <td class="px-4 py-3.5 text-slate-600"><?= (int) $row['quantity'] ?></td>
                                 <td class="px-4 py-3.5">
                                     <p class="font-medium text-slate-700"><?= e(format_date($row['expiry_date'])) ?></p>
-                                    <p class="text-xs text-slate-400"><?= e(days_left_label($row['expiry_date'])) ?></p>
+                                    <p class="text-xs <?= e($meta['text']) ?>"><?= e(remaining_label($row['purchase_date'] ?? null, $row['expiry_date'])) ?></p>
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset <?= e($meta['badge']) ?>">
                                         <span class="h-1.5 w-1.5 rounded-full <?= e($meta['dot']) ?>"></span>
                                         <?= e($meta['label']) ?>
                                     </span>
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <div class="flex items-center gap-1.5">
+                                        <form method="post" action="product_outcome.php" class="inline"
+                                              data-confirm="Tandai &quot;<?= e($row['name']) ?>&quot; sebagai habis dipakai?">
+                                            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                            <input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
+                                            <input type="hidden" name="outcome" value="used">
+                                            <button type="submit" title="Tandai habis dipakai"
+                                                    class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100">
+                                                <i data-lucide="circle-check" class="h-3.5 w-3.5"></i> Habis
+                                            </button>
+                                        </form>
+                                        <form method="post" action="product_outcome.php" class="inline"
+                                              data-confirm="Tandai &quot;<?= e($row['name']) ?>&quot; sebagai terbuang?">
+                                            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                            <input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
+                                            <input type="hidden" name="outcome" value="wasted">
+                                            <button type="submit" title="Tandai terbuang"
+                                                    class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100">
+                                                <i data-lucide="circle-x" class="h-3.5 w-3.5"></i> Terbuang
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                                 <td class="px-5 py-3.5">
                                     <div class="flex items-center justify-end gap-1">

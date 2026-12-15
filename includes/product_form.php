@@ -61,12 +61,37 @@ $errClass   = 'border-red-300 bg-red-50/50 focus:border-red-400 focus:ring-red-1
             <?php if (isset($errors['quantity'])): ?><p class="mt-1 text-xs text-red-600"><?= e($errors['quantity']) ?></p><?php endif; ?>
         </div>
 
-        <div>
-            <label for="expiry_date" class="mb-1.5 block text-sm font-medium text-slate-700">Tanggal Kedaluwarsa <span class="text-red-500">*</span></label>
-            <input type="date" id="expiry_date" name="expiry_date" required
-                   value="<?= e($data['expiry_date']) ?>"
-                   class="<?= $fieldClass ?> <?= isset($errors['expiry_date']) ? $errClass : $okClass ?>">
-            <?php if (isset($errors['expiry_date'])): ?><p class="mt-1 text-xs text-red-600"><?= e($errors['expiry_date']) ?></p><?php endif; ?>
+        <div class="md:col-span-2">
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                <div class="mb-3 flex items-start gap-2">
+                    <i data-lucide="calendar-clock" class="mt-0.5 h-4 w-4 shrink-0 text-pink-500"></i>
+                    <div>
+                        <p class="text-sm font-semibold text-slate-700">Umur Simpan</p>
+                        <p class="text-xs text-slate-400">
+                            Status dihitung dari persentase sisa umur simpan: di bawah 20% kritis,
+                            20-50% waspada, di atas 50% aman.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="purchase_date" class="mb-1.5 block text-sm font-medium text-slate-700">Tanggal Beli <span class="text-red-500">*</span></label>
+                        <input type="date" id="purchase_date" name="purchase_date" required
+                               value="<?= e($data['purchase_date'] ?? '') ?>"
+                               class="<?= $fieldClass ?> <?= isset($errors['purchase_date']) ? $errClass : $okClass ?>">
+                        <?php if (isset($errors['purchase_date'])): ?><p class="mt-1 text-xs text-red-600"><?= e($errors['purchase_date']) ?></p><?php endif; ?>
+                    </div>
+
+                    <div>
+                        <label for="expiry_date" class="mb-1.5 block text-sm font-medium text-slate-700">Tanggal Kedaluwarsa <span class="text-red-500">*</span></label>
+                        <input type="date" id="expiry_date" name="expiry_date" required
+                               value="<?= e($data['expiry_date']) ?>"
+                               class="<?= $fieldClass ?> <?= isset($errors['expiry_date']) ? $errClass : $okClass ?>">
+                        <?php if (isset($errors['expiry_date'])): ?><p class="mt-1 text-xs text-red-600"><?= e($errors['expiry_date']) ?></p><?php endif; ?>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="md:col-span-2">

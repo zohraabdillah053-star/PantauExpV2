@@ -247,14 +247,9 @@ Panduan mengunggah PantauExp v2 ke hosting gratis InfinityFree. Aplikasi membutu
 
 **Berkas yang diunggah ke `htdocs`:** semua file `.php` di root, folder `includes/`, folder `assets/`, dan folder `config/`. Jangan unggah `.git/`, `capture/`, `docs/`, `README.md`, file `.sql`, `.md`, `.bat`, dan file `.zip`.
 
-**Paket siap unggah:** `pantauexp-upload.zip` di folder proyek. Untuk membuat ulang:
+**Paket siap unggah:** `pantauexp-upload.zip` di folder proyek. Isinya 22 berkas: 9 file `.php` di root, folder `assets/`, `config/`, dan `includes/` (tanpa `config/config.local.php`).
 
-```bash
-zip -r pantauexp-upload.zip \
-    index.php products.php product_create.php product_show.php product_edit.php \
-    product_delete.php product_outcome.php insights.php export.php \
-    assets config includes -x "config/config.local.php"
-```
+**Penting soal isi arsip:** di dalam zip, pemisah folder harus garis miring `/`, contoh `assets/css/app.css`. Arsip Windows yang memakai `\` akan dibaca server Linux sebagai nama file biasa, sehingga folder `assets/`, `config/`, dan `includes/` tidak terbentuk saat di-extract. Pakai FileZilla bila ragu: unggah folder apa adanya, jangan lewat zip.
 
 **Langkah deploy:**
 
@@ -272,6 +267,7 @@ zip -r pantauexp-upload.zip \
 - Folder `config/` dan `includes/` punya `.htaccess` agar tidak bisa diakses langsung lewat URL. Pastikan file tersembunyi ini ikut terunggah.
 - Jangan unggah file `.sql` ke `htdocs`.
 - Bila muncul halaman "Koneksi database gagal", periksa nilai `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` di `config.local.php`.
+- Bila setelah **Extract** folder `assets/`, `config/`, atau `includes/` tidak muncul, arsip memakai pemisah `\` atau fitur extract hosting gagal membuat subfolder. Solusi: hapus file hasil extract, lalu unggah lewat **FTP (FileZilla)**. Tarik folder `assets`, `config`, `includes` dan 9 file `.php` langsung ke `htdocs`.
 - Bila muncul error PHP tentang sintaks, pastikan versi PHP di panel hosting sudah 8.2 atau 8.3.
 
 ---

@@ -8,6 +8,8 @@ Dibangun dengan **PHP Native 8+**, **MySQL**, **PDO (prepared statements)**, **T
 
 > **Demo live:** <https://pantauexp.infinityfreeapp.com> — langsung bisa dicoba tanpa login. Untuk mencoba di komputer sendiri, ikuti bagian [Cara Menjalankan Aplikasi](#cara-menjalankan-aplikasi).
 
+> **Dokumentasi PDF:** [`PantauExp-v2-Dokumentasi.pdf`](PantauExp-v2-Dokumentasi.pdf) — A4, 21 halaman, berisi fitur, struktur database, cara menjalankan, panduan deploy, dan cara kerja. Sumber HTML-nya ada di [`docs/dokumentasi-v2.html`](docs/dokumentasi-v2.html).
+
 ---
 
 ## Tampilan Aplikasi
@@ -22,9 +24,13 @@ Berikut tangkapan layar aplikasi (berkas gambar ada di folder `capture/`). Tampi
 
 ![Daftar Produk PantauExp: tabel produk dengan filter dan label status](capture/daftar-produk.png)
 
-**3. Tambah Produk** — formulir input dengan validasi dan penghitung catatan.
+**3. Tambah Produk** — formulir input dengan tanggal beli, validasi, dan penghitung catatan.
 
 ![Formulir Tambah Produk PantauExp](capture/tambah-produk.png)
+
+**4. Kebiasaan Belanja** — perbandingan barang habis terpakai dan terbuang bulan ini, plus tiga barang paling sering terbuang.
+
+![Halaman Kebiasaan Belanja PantauExp](capture/kebiasaan.png)
 
 ---
 
@@ -90,7 +96,12 @@ PantauExp/
 ├── capture/
 │   ├── dashboard.png      # Screenshot dashboard (dipakai di README)
 │   ├── daftar-produk.png  # Screenshot daftar produk
-│   └── tambah-produk.png  # Screenshot formulir tambah produk
+│   ├── tambah-produk.png  # Screenshot formulir tambah produk
+│   └── kebiasaan.png      # Screenshot halaman kebiasaan belanja
+├── docs/
+│   ├── dokumentasi.html      # Sumber dokumentasi versi 1
+│   └── dokumentasi-v2.html   # Sumber dokumentasi versi 2 (dasar PDF)
+├── PantauExp-v2-Dokumentasi.pdf  # Dokumentasi v2 siap cetak
 └── assets/
     ├── css/app.css        # Gaya tambahan
     ├── js/app.js          # Interaksi UI (sidebar, konfirmasi hapus, dll.)
@@ -270,6 +281,21 @@ Panduan mengunggah PantauExp v2 ke hosting gratis InfinityFree. Aplikasi membutu
 - **`SQLSTATE[HY000] [2002] Connection refused`** berarti `DB_HOST` masih `127.0.0.1`. Artinya `config/config.local.php` belum ada atau belum terbaca. Buat berkas itu di folder `config/` (bukan di `htdocs/`), isi dengan `define('DB_HOST', 'sqlXXX.infinityfree.com');` dan nilai lain dari Control Panel > MySQL Databases, lalu muat ulang halaman.
 - Bila setelah **Extract** folder `assets/`, `config/`, atau `includes/` tidak muncul, arsip memakai pemisah `\` atau fitur extract hosting gagal membuat subfolder. Solusi: hapus file hasil extract, lalu unggah lewat **FTP (FileZilla)**. Tarik folder `assets`, `config`, `includes` dan 9 file `.php` langsung ke `htdocs`.
 - Bila muncul error PHP tentang sintaks, pastikan versi PHP di panel hosting sudah 8.2 atau 8.3.
+
+---
+
+## Membuat Ulang Dokumentasi PDF
+
+Ubah `docs/dokumentasi-v2.html` bila ada perubahan isi, lalu cetak ke PDF dengan Chrome:
+
+```bash
+"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu \
+  --no-pdf-header-footer --virtual-time-budget=8000 \
+  --print-to-pdf="$PWD/PantauExp-v2-Dokumentasi.pdf" \
+  "file://$PWD/docs/dokumentasi-v2.html"
+```
+
+Gambar dokumentasi diambil dari folder `capture/`. Untuk memperbaruinya, jalankan aplikasi lokal lalu buka tiap halaman di browser dan simpan tangkapan layar.
 
 ---
 

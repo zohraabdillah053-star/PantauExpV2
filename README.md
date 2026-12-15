@@ -77,12 +77,16 @@ PantauExp/
 ├── allow_firewall.bat     # Buka port 8000 di firewall Windows
 ├── config/
 │   ├── config.php         # Konfigurasi DB, zona waktu, batas status
+│   ├── config.local.example.php  # Contoh konfigurasi lokal/hosting
+│   ├── config.local.php   # (opsional, tidak ikut git) kredensial hosting
+│   ├── .htaccess          # Blokir akses langsung ke folder config
 │   └── database.php       # Koneksi PDO
 ├── includes/
 │   ├── functions.php      # Helper: status, validasi, query, CSRF, flash
 │   ├── header.php         # Layout header + sidebar
 │   ├── footer.php         # Layout footer
-│   └── product_form.php   # Partial formulir produk (tambah/edit)
+│   ├── product_form.php   # Partial formulir produk (tambah/edit)
+│   └── .htaccess          # Blokir akses langsung ke folder includes
 ├── capture/
 │   ├── dashboard.png      # Screenshot dashboard (dipakai di README)
 │   ├── daftar-produk.png  # Screenshot daftar produk
@@ -234,6 +238,41 @@ Catatan:
 - Klik **Tambah Produk** untuk mencatat produk baru.
 - Gunakan **Produk** untuk mencari, memfilter, melihat detail, mengedit, menghapus, atau menandai barang **Habis Dipakai / Terbuang**.
 - Buka **Kebiasaan** untuk melihat ringkasan kebiasaan belanja dari barang yang sudah ditandai selesai.
+
+---
+
+## Deploy ke InfinityFree
+
+Panduan mengunggah PantauExp v2 ke hosting gratis InfinityFree. Aplikasi membutuhkan **PHP 8.2 atau 8.3** dan **MySQL** (keduanya tersedia di paket gratis).
+
+**Berkas yang diunggah ke `htdocs`:** semua file `.php` di root, folder `includes/`, folder `assets/`, dan folder `config/`. Jangan unggah `.git/`, `capture/`, `docs/`, `README.md`, file `.sql`, `.md`, `.bat`, dan file `.zip`.
+
+**Paket siap unggah:** `pantauexp-upload.zip` di folder proyek. Untuk membuat ulang:
+
+```bash
+zip -r pantauexp-upload.zip \
+    index.php products.php product_create.php product_show.php product_edit.php \
+    product_delete.php product_outcome.php insights.php export.php \
+    assets config includes -x "config/config.local.php"
+```
+
+**Langkah deploy:**
+
+1. **Database.** Buka Control Panel > **MySQL Databases**. Buat database baru (atau pakai database v1 yang sudah ada) lalu catat: host `sqlXXX.infinityfree.com`, nama `if0_xxxxxxxx_pantauexp`, user `if0_xxxxxxxx`, dan password.
+   - Database baru: buka phpMyAdmin > pilih database > tab **Import** > pilih `database.infinityfree.sql` > **Go**. File ini sudah versi v2 dan tidak berisi `CREATE DATABASE`.
+   - Database v1 yang sudah berisi data: impor `migrate_v2.sql` dengan cara yang sama. Data lama tidak terhapus.
+2. **Konfigurasi.** Salin `config/config.local.example.php` menjadi `config/config.local.php` di server, lalu isi empat nilai dari langkah 1. `DB_HOST` harus `sqlXXX.infinityfree.com`, bukan `127.0.0.1`. Alternatif: ubah langsung `config/config.php` di server. File `config.local.php` tidak ikut git, jadi tidak tertimpa saat unggah ulang.
+3. **Unggah berkas.** Lewat **Online File Manager** (Control Panel > Files > File Manager) atau FTP (host `ftpupload.net`, port 21, user dan password akun hosting). Unggah isi paket ke folder `htdocs`, bukan subfolder.
+4. **Versi PHP.** Di Control Panel > **Select PHP Version**, pilih PHP 8.2 atau 8.3. Kode memakai sintaks PHP 8 (`match`, tipe data), jadi PHP 7 tidak bisa.
+5. **Uji.** Buka domain Anda, misalnya `https://pantauexp.infinityfreeapp.com`. Cek: Dashboard tampil, Tambah Produk berhasil, tombol Habis Dipakai/Terbuang bekerja, halaman Kebiasaan terisi, "Unduh CSV" mengunduh file, dan "Cetak" menjalankan cetak.
+
+**Catatan hosting gratis:**
+
+- Tidak perlu cron job. Status dan persentase dihitung saat halaman dibuka.
+- Folder `config/` dan `includes/` punya `.htaccess` agar tidak bisa diakses langsung lewat URL. Pastikan file tersembunyi ini ikut terunggah.
+- Jangan unggah file `.sql` ke `htdocs`.
+- Bila muncul halaman "Koneksi database gagal", periksa nilai `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` di `config.local.php`.
+- Bila muncul error PHP tentang sintaks, pastikan versi PHP di panel hosting sudah 8.2 atau 8.3.
 
 ---
 

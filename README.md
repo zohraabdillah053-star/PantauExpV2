@@ -266,7 +266,8 @@ Panduan mengunggah PantauExp v2 ke hosting gratis InfinityFree. Aplikasi membutu
 - Tidak perlu cron job. Status dan persentase dihitung saat halaman dibuka.
 - Folder `config/` dan `includes/` punya `.htaccess` agar tidak bisa diakses langsung lewat URL. Pastikan file tersembunyi ini ikut terunggah.
 - Jangan unggah file `.sql` ke `htdocs`.
-- Bila muncul halaman "Koneksi database gagal", periksa nilai `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` di `config.local.php`.
+- Bila muncul halaman "Koneksi database gagal", periksa nilai `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` di `config.local.php`. Halaman error sekarang menampilkan host, port, nama database, dan user yang sedang dipakai.
+- **`SQLSTATE[HY000] [2002] Connection refused`** berarti `DB_HOST` masih `127.0.0.1`. Artinya `config/config.local.php` belum ada atau belum terbaca. Buat berkas itu di folder `config/` (bukan di `htdocs/`), isi dengan `define('DB_HOST', 'sqlXXX.infinityfree.com');` dan nilai lain dari Control Panel > MySQL Databases, lalu muat ulang halaman.
 - Bila setelah **Extract** folder `assets/`, `config/`, atau `includes/` tidak muncul, arsip memakai pemisah `\` atau fitur extract hosting gagal membuat subfolder. Solusi: hapus file hasil extract, lalu unggah lewat **FTP (FileZilla)**. Tarik folder `assets`, `config`, `includes` dan 9 file `.php` langsung ke `htdocs`.
 - Bila muncul error PHP tentang sintaks, pastikan versi PHP di panel hosting sudah 8.2 atau 8.3.
 

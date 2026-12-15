@@ -20,6 +20,10 @@ function db(): PDO
         DB_CHARSET
     );
 
+    // Untuk pesan bantuan saat koneksi gagal.
+    $hasLocalConfig = is_file(__DIR__ . '/config.local.php');
+    $isLocalHost    = in_array(strtolower((string) DB_HOST), ['127.0.0.1', 'localhost', '::1'], true);
+
     try {
         $pdo = new PDO($dsn, DB_USER, DB_PASS, [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
@@ -40,6 +44,16 @@ function db(): PDO
             . '<h1>Koneksi database gagal</h1>'
             . '<p>Aplikasi tidak dapat terhubung ke MySQL. Pastikan server MySQL berjalan dan '
             . 'konfigurasi di <code>config/config.php</code> sudah benar.</p>'
+            . '<p style="font-size:13px">Host: <code>' . htmlspecialchars((string) DB_HOST, ENT_QUOTES, 'UTF-8') . '</code> '
+            . '&middot; Port: <code>' . htmlspecialchars((string) DB_PORT, ENT_QUOTES, 'UTF-8') . '</code> '
+            . '&middot; Database: <code>' . htmlspecialchars((string) DB_NAME, ENT_QUOTES, 'UTF-8') . '</code> '
+            . '&middot; User: <code>' . htmlspecialchars((string) DB_USER, ENT_QUOTES, 'UTF-8') . '</code></p>'
+            . ($hasLocalConfig ? '' : '<p style="font-size:13px;color:#b45309">Berkas '
+                . '<code>config/config.local.php</code> tidak ditemukan. Buat berkas itu dan isi '
+                . 'kredensial database dari panel hosting.</p>')
+            . ($isLocalHost ? '<p style="font-size:13px;color:#b45309">Alamat host masih '
+                . '<code>127.0.0.1</code>. Di hosting, host MySQL berbentuk '
+                . '<code>sqlXXX.infinityfree.com</code>.</p>' : '')
             . '<p><small>' . $message . '</small></p></div></body></html>';
         exit;
     }

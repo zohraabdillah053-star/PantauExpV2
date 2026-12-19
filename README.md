@@ -1,6 +1,6 @@
 # PantauExp — Sistem Pemantauan Kedaluwarsa Produk
 
-> **Versi 2.** Repo ini adalah lanjutan tugas PantauExp versi 1, dan versi 2 ini disusun untuk **Ujian Tengah Semester (UTS)**. v2 menambah tiga fitur: status berbasis persentase sisa umur simpan, tombol **Habis Dipakai / Terbuang**, dan halaman **Kebiasaan Belanja**, ditambah **ekspor CSV** dan **versi cetak**. Repo v1: <https://github.com/zohraabdillah053-star/PantauExp>.
+> **Versi 2 (UTS & UAS).** Repo ini adalah lanjutan tugas PantauExp versi 1. Versi 2 disusun untuk **Ujian Tengah Semester (UTS)** (menambah status berbasis persentase sisa umur simpan, tombol **Habis Dipakai / Terbuang**, halaman **Kebiasaan Belanja**, **ekspor CSV**, **versi cetak**, serta pengujian **Black-Box Testing (*Boundary Value Analysis*)**), lalu dilanjutkan untuk **Ujian Akhir Semester (UAS)** dengan pengujian **White-Box Testing (*Basis Path Testing*)** otomatis pada fungsi inti `product_status()`. Repo v1: <https://github.com/zohraabdillah053-star/PantauExp>.
 
 Aplikasi web untuk mencatat dan memantau tanggal kedaluwarsa produk sehari-hari: makanan, minuman, obat-obatan, kosmetik, dan kebutuhan rumah tangga. Status setiap produk dihitung otomatis setiap hari, sehingga Anda tahu produk mana yang masih aman, hampir kedaluwarsa, atau sudah lewat.
 
@@ -9,6 +9,10 @@ Dibangun dengan **PHP Native 8+**, **MySQL**, **PDO (prepared statements)**, **T
 > **Demo live:** <https://pantauexp.infinityfreeapp.com> — langsung bisa dicoba tanpa login. Untuk mencoba di komputer sendiri, ikuti bagian [Cara Menjalankan Aplikasi](#cara-menjalankan-aplikasi).
 
 > **Dokumentasi PDF:** [`PantauExp-v2-Dokumentasi.pdf`](PantauExp-v2-Dokumentasi.pdf) — A4, 21 halaman, berisi fitur, struktur database, cara menjalankan, panduan deploy, dan cara kerja. Sumber HTML-nya ada di [`docs/dokumentasi-v2.html`](docs/dokumentasi-v2.html).
+
+> **Pengujian UTS & UAS:**
+> - **UTS — Black-Box Testing (BVA):** 3 kasus uji batas `49% / 50% / 51%` pada batas **Waspada → Aman (`50%`)**, seluruhnya lulus (`3/3`). Lihat [Pengujian Black-Box (UTS — Boundary Value Analysis)](#pengujian-black-box-uts--boundary-value-analysis) dan [`sesi-chat-uts-bva.md`](sesi-chat-uts-bva.md).
+> - **UAS — White-Box Testing (*Basis Path Testing*):** pengujian `product_status()` (`V(G) = 7`, 7 jalur basis + 3 kasus batas, 100% cakupan sisi & cabang) lewat [`tests/white_box_product_status.php`](tests/white_box_product_status.php). Lihat [Pengujian White-Box (UAS — Basis Path Testing)](#pengujian-white-box-uas--basis-path-testing) dan [`sesi-chat-uas-pengujian-white-box.md`](sesi-chat-uas-pengujian-white-box.md).
 
 ---
 
@@ -124,6 +128,15 @@ PantauExp/
 ├── docs/
 │   ├── dokumentasi.html      # Sumber dokumentasi versi 1
 │   └── dokumentasi-v2.html   # Sumber dokumentasi versi 2 (dasar PDF)
+├── tests/
+│   └── white_box_product_status.php  # Suite pengujian White-Box (Basis Path Testing) UAS
+├── sesichatv2/
+│   ├── sesi-chat-uts-bva.md          # Arsip log sesi chat UTS (Black-Box BVA)
+│   └── freebuff-chat-2026-12-15T17-40-02.247Z.md
+├── sesichatuas/
+│   └── sesi-chat-uas-pengujian-white-box.md  # Arsip log sesi chat UAS (White-Box)
+├── sesi-chat-uts-bva.md                  # Log sesi chat UTS (Black-Box BVA)
+├── sesi-chat-uas-pengujian-white-box.md  # Log sesi chat UAS (White-Box Basis Path)
 ├── PantauExp-v2-Dokumentasi.pdf  # Dokumentasi v2 siap cetak
 └── assets/
     ├── css/app.css        # Gaya tambahan
@@ -275,11 +288,91 @@ Catatan:
 
 ---
 
+## Pengujian Black-Box (UTS — Boundary Value Analysis)
+
+Pada tahap **Ujian Tengah Semester (UTS)** mata kuliah *Implementasi & Pengujian Perangkat Lunak*, aplikasi PantauExp v2 diuji secara fungsional melalui antarmuka web menggunakan teknik **Black-Box Testing (*Boundary Value Analysis* / Analisis Nilai Batas)**.
+
+### 1. Fitur & aturan batas yang diuji
+
+- **Fitur uji:** Formulir **Tambah Produk** (`product_create.php`) bagian **Umur Simpan**, beserta verifikasi tampilan pada **Detail Produk** (`product_show.php`) dan **Daftar Produk** (`products.php`).
+- **Aturan acuan (`STS-01`):** *"Status dihitung dari persentase sisa umur simpan: di bawah 20% kritis, 20–50% waspada, di atas 50% aman."*
+- **Titik batas uji:** peralihan status **Waspada ke Aman sebesar `50%`** (`BATAS_AMAN = 50%`).
+- **Kondisi terkendali:** seluruh isian lain dijaga identik (`Merek: Ultra Milk`, `Kategori: Minuman`, `Jumlah: 2`, `Tanggal Beli: 2026-11-26`, `Catatan: Uji batas 50 persen BVA`) dengan tanggal uji sistem `16 Desember 2026` (WITA), sehingga tepat `50%` jatuh pada tanggal kedaluwarsa `2027-01-05` (sisa `20` dari `40` hari).
+
+### 2. Ringkasan 3 kasus uji analisis nilai batas (BVA)
+
+| Kode | Posisi Batas | Nama Produk | Tanggal Kedaluwarsa | Sisa / Total Umur | Persentase (Tampil) | Hasil Diharapkan & Aktual | Status |
+|---|---|---|---|---|---|---|---|
+| `BB-01` | Di bawah batas (`−1%`) | `Susu UHT Uji BVA 49` | `2027-01-04` | `19 / 39` hari | `48,72%` (`49%`) | Tersimpan (ID `14`), lencana kuning **Waspada**, `19 hari lagi · 49%` | **Lulus** |
+| `BB-02` | Tepat pada batas (`50%`) | `Susu UHT Uji BVA 50` | `2027-01-05` | `20 / 40` hari | `50,00%` (`50%`) | Tersimpan (ID `15`), lencana kuning **Waspada** (`20–50%` inklusif), `20 hari lagi · 50%` | **Lulus** |
+| `BB-03` | Di atas batas (`+1%`) | `Susu UHT Uji BVA 51` | `2027-01-06` | `21 / 41` hari | `51,22%` (`51%`) | Tersimpan (ID `16`), lencana pink **Aman**, `21 hari lagi · 51%` | **Lulus** |
+
+### 3. Hasil verifikasi & berkas terkait
+
+- **Hasil eksekusi:** `3 / 3` kasus uji **LULUS** (`0` gagal / `0` cacat fungsional) melalui browser pada server lokal (PHP 8.5.10 + MySQL lokal berbekal 13 data demo `database.sql`).
+- **Konsistensi antarmuka:** ketiga produk tersimpan ke tabel `products` dan tampil berurutan dengan status yang konsisten pada halaman Detail Produk maupun pencarian Daftar Produk (`products.php?q=Uji+BVA`).
+- **Log sesi chat UTS:** [`sesi-chat-uts-bva.md`](sesi-chat-uts-bva.md) (arsip di [`sesichatv2/sesi-chat-uts-bva.md`](sesichatv2/sesi-chat-uts-bva.md)).
+
+---
+
+## Pengujian White-Box (UAS — Basis Path Testing)
+
+Pada tahap **Ujian Akhir Semester (UAS)** mata kuliah *Implementasi & Pengujian Perangkat Lunak*, aplikasi PantauExp v2 diuji secara struktural menggunakan teknik **White-Box Testing (*Basis Path Testing*)** terhadap fungsi inti klasifikasi status produk.
+
+### 1. Target pengujian & kompleksitas siklomatik
+
+- **Fungsi uji:** `product_status(string $expiryDate, ?string $purchaseDate = null): string` pada [`includes/functions.php`](includes/functions.php) (baris 164–188), bersama konstanta fallback `SOON_DAYS = 30` pada [`config/config.php`](config/config.php) (baris 39).
+- **Control Flow Graph (CFG):** `N = 17` simpul (`1 · Masuk` hingga `17 · Keluar`), `E = 22` sisi berarah (`e1`–`e22`), dan `P = 6` simpul keputusan biner (`D1`–`D6`, termasuk operator ternary pada baris 178).
+- **Kompleksitas Siklomatik (`V(G)`):** terverifikasi konsisten melalui tiga metode:
+  - Rumus sisi–simpul: `V(G) = E − N + 2 = 22 − 17 + 2 = 7`
+  - Rumus simpul predikat: `V(G) = P + 1 = 6 + 1 = 7`
+  - Rumus region graf planar: `V(G) = R = 6 + 1 = 7` (tanpa perpotongan sisi)
+- **Kelayakan jalur:** seluruh `7` jalur basis bersifat *feasible* (`0` *infeasible path*) karena struktur fungsi berbentuk pohon keputusan *early-return* dengan partisi domain yang saling lepas.
+
+### 2. Ringkasan 7 jalur basis & 3 kasus batas pelengkap
+
+| Kode | Jalur CFG | Cabang Keputusan | Kondisi Masukan Utama | Output | Cakupan Sisi Kumulatif |
+|---|---|---|---|---|---|
+| `WB-P1` | `1→2→3→4→17` | `D1=Ya` | Tanggal kedaluwarsa lewat (`days < 0`) | `expired` | `4/22` (`18,18%`) |
+| `WB-P2` | `1→2→3→5→6→7→8→17` | `D1=T, D2=Y, D3=Y` | Tanpa tanggal beli (`$pct === null`), `days === 0` | `critical` | `9/22` (`40,91%`) |
+| `WB-P3` | `1→2→3→5→6→7→9→10→17` | `D1=T, D2=Y, D3=T, D4=Y` | Tanpa tanggal beli, `1 ≤ days ≤ 30` (`SOON_DAYS`) | `warning` | `12/22` (`54,55%`) |
+| `WB-P4` | `1→2→3→5→6→7→9→11→17` | `D1=T, D2=Y, D3=T, D4=T` | Tanpa tanggal beli, `days > 30` | `safe` | `14/22` (`63,64%`) |
+| `WB-P5` | `1→2→3→5→6→12→13→17` | `D1=T, D2=T, D5=Y` | Tanggal beli valid, sisa umur `< 20%` | `critical` | `17/22` (`77,27%`) |
+| `WB-P6` | `1→2→3→5→6→12→14→15→17` | `D1=T, D2=T, D5=T, D6=Y` | Tanggal beli valid, sisa umur `20%–50%` | `warning` | `20/22` (`90,91%`) |
+| `WB-P7` | `1→2→3→5→6→12→14→16→17` | `D1=T, D2=T, D5=T, D6=T` | Tanggal beli valid, sisa umur `> 50%` | `safe` | `22/22` (`100,00%`) |
+
+Suite uji juga menyertakan **3 kasus pelengkap batas (*boundary verification*)**:
+- `WB-P3b`: batas tepat `SOON_DAYS = 30` hari tanpa tanggal beli → `warning`.
+- `WB-P5b`: produk kedaluwarsa tepat hari ini (`0,00%`) dengan tanggal beli valid → `critical`.
+- `WB-P6b`: batas inklusif bawah tepat `20,00%` (`20 / 100` hari) → `warning`.
+
+### 3. Cara menjalankan suite uji
+
+Suite uji dijalankan langsung lewat PHP CLI tanpa membutuhkan koneksi MySQL (menggunakan zona waktu `Asia/Makassar` dari `config/config.php`):
+
+```bash
+php -l tests/white_box_product_status.php
+php tests/white_box_product_status.php
+```
+
+**Hasil verifikasi aktual:**
+- **Kasus uji:** `10 / 10` LULUS (`0` gagal), `30` asersi terverifikasi.
+- **Cakupan struktural:** `22 / 22` sisi CFG (`100,00%`), `12 / 12` cabang keputusan (`100,00%`), dan `100,00%` cakupan pernyataan.
+- **Temuan cacat:** `0` cacat fungsional ditemukan. Rekomendasi peningkatan preventif mencakup pemindahan ambang persentase `20` dan `50` ke konstanta di `config/config.php`, penambahan parameter opsional tanggal acuan (`$today`) pada `days_left()` dan `product_status()`, serta penanganan eksplisit untuk format tanggal tidak valid.
+
+### 4. Berkas terkait pengujian & sesi chat
+
+- Suite uji otomatis: [`tests/white_box_product_status.php`](tests/white_box_product_status.php)
+- Log sesi chat UAS (White-Box / Basis Path Testing): [`sesi-chat-uas-pengujian-white-box.md`](sesi-chat-uas-pengujian-white-box.md) (arsip di [`sesichatuas/sesi-chat-uas-pengujian-white-box.md`](sesichatuas/sesi-chat-uas-pengujian-white-box.md))
+- Log sesi chat UTS (Black-Box / BVA): [`sesi-chat-uts-bva.md`](sesi-chat-uts-bva.md) (arsip di [`sesichatv2/sesi-chat-uts-bva.md`](sesichatv2/sesi-chat-uts-bva.md))
+
+---
+
 ## Deploy ke InfinityFree
 
 Panduan mengunggah PantauExp v2 ke hosting gratis InfinityFree. Aplikasi membutuhkan **PHP 8.2 atau 8.3** dan **MySQL** (keduanya tersedia di paket gratis).
 
-**Berkas yang diunggah ke `htdocs`:** semua file `.php` di root, folder `includes/`, folder `assets/`, dan folder `config/`. Jangan unggah `.git/`, `capture/`, `docs/`, `README.md`, file `.sql`, `.md`, `.bat`, dan file `.zip`.
+**Berkas yang diunggah ke `htdocs`:** semua file `.php` di root, folder `includes/`, folder `assets/`, dan folder `config/`. Jangan unggah `.git/`, `capture/`, `docs/`, `tests/`, `sesichatv2/`, `sesichatuas/`, `README.md`, file `.sql`, `.md`, `.bat`, dan file `.zip`.
 
 **Paket siap unggah:** `pantauexp-upload.zip` di folder proyek. Isinya 22 berkas: 9 file `.php` di root, folder `assets/`, `config/`, dan `includes/` (tanpa `config/config.local.php`).
 
